@@ -114,7 +114,9 @@ export class IdentityService {
   @Span('createIdentity')
   public async createIdentity(privateKey?: string): Promise<void> {
     privateKey = privateKey || this.ethersService.createPrivateKey();
-    const oldPrivateKey = await this.secretsEngineService.getPrivateKey();
+
+    const existingIdentity: IdentityEntity | null =
+      await this.wrapper.identityRepository.findOne({ where: {} });
 
     this.logger.log('Creating wallet from private key');
 
@@ -138,14 +140,20 @@ export class IdentityService {
     this.logger.log(`Obtained identity`);
     this.logger.log(publicIdentity);
 
+    const identityChanged: boolean =
+      !!existingIdentity?.address &&
+      existingIdentity.address.toLowerCase() !== wallet.address.toLowerCase();
+
     await this.wrapper.identityRepository.createOne(publicIdentity);
 
     await this.secretsEngineService.setPrivateKey(privateKey);
 
     await this.iamService.setup(privateKey);
 
-    if (oldPrivateKey !== privateKey) {
-      this.logger.log('cleaning up old data');
+    if (identityChanged) {
+      this.logger.log(
+        `identity changed from ${existingIdentity.address} to ${wallet.address}, cleaning up old data`
+      );
 
       await this.commandBus.execute(new CleanupCommand());
     }
@@ -155,7 +163,10 @@ export class IdentityService {
 
     await this.commandBus.execute(new ReloginCommand('IDENTITY_CHANGE'));
 
-    await this.commandBus.execute(new RefreshKeysCommand());
+    // Only force a new RSA key when the identity actually changed. Otherwise
+    // the existing key is validated against the DID and regenerated only on
+    // mismatch, so in-flight messages stay decryptable.
+    await this.commandBus.execute(new RefreshKeysCommand(identityChanged));
 
     await this.commandBus.execute(
       new TriggerEventCommand(Events.PRIVATE_KEY_CHANGED)

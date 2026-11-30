@@ -152,8 +152,29 @@ describe('IdentityService', () => {
   });
 
   describe('createIdentity()', () => {
+    const mockWallet = () => {
+      ethersServiceMock.getBalance = jest
+        .fn()
+        .mockImplementationOnce(async () => BalanceState.OK);
+
+      ethersServiceMock.getWalletFromPrivateKey = jest
+        .fn()
+        .mockImplementationOnce(() => {
+          return {
+            publicKey: 'some-public-key',
+            address: 'some-address',
+          };
+        });
+    };
+
     describe('should create identity', () => {
       beforeEach(async () => {
+        identityRepositoryWrapperMock.identityRepository.findOne = jest
+          .fn()
+          .mockImplementationOnce(async () => ({
+            address: 'other-address',
+          }));
+
         secretsEngineServiceMock.getPrivateKey = jest
           .fn()
           .mockImplementationOnce(async () => null);
@@ -182,8 +203,14 @@ describe('IdentityService', () => {
         expect(error).toBeNull();
       });
 
-      it('should call secrets engine to obtain old private key', () => {
-        expect(secretsEngineServiceMock.getPrivateKey).toBeCalledTimes(1);
+      it('should read existing identity from database', () => {
+        expect(
+          identityRepositoryWrapperMock.identityRepository.findOne
+        ).toBeCalledTimes(1);
+      });
+
+      it('should not rely on secrets engine to detect identity change', () => {
+        expect(secretsEngineServiceMock.getPrivateKey).not.toBeCalled();
       });
 
       it('should create wallet from pk', () => {
@@ -245,12 +272,93 @@ describe('IdentityService', () => {
 
         expect(commandBusMock.execute).toHaveBeenNthCalledWith(
           3,
-          new RefreshKeysCommand()
+          new RefreshKeysCommand(true)
         );
 
         expect(commandBusMock.execute).toHaveBeenNthCalledWith(
           4,
           new TriggerEventCommand(Events.PRIVATE_KEY_CHANGED)
+        );
+      });
+    });
+
+    describe('when the same key is re-submitted while vault returns no key (sealed)', () => {
+      beforeEach(async () => {
+        identityRepositoryWrapperMock.identityRepository.findOne = jest
+          .fn()
+          .mockImplementationOnce(async () => ({
+            address: 'SOME-ADDRESS',
+          }));
+
+        secretsEngineServiceMock.getPrivateKey = jest
+          .fn()
+          .mockImplementation(async () => null);
+
+        mockWallet();
+
+        try {
+          await service.createIdentity('private-key');
+        } catch (e) {
+          error = e;
+        }
+      });
+
+      it('should execute without error', () => {
+        expect(error).toBeNull();
+      });
+
+      it('should not clean up data', () => {
+        expect(commandBusMock.execute).not.toHaveBeenCalledWith(
+          new CleanupCommand()
+        );
+      });
+
+      it('should not force RSA key regeneration', () => {
+        expect(commandBusMock.execute).toBeCalledTimes(3);
+
+        expect(commandBusMock.execute).toHaveBeenNthCalledWith(
+          1,
+          new ReloginCommand('IDENTITY_CHANGE')
+        );
+        expect(commandBusMock.execute).toHaveBeenNthCalledWith(
+          2,
+          new RefreshKeysCommand(false)
+        );
+        expect(commandBusMock.execute).toHaveBeenNthCalledWith(
+          3,
+          new TriggerEventCommand(Events.PRIVATE_KEY_CHANGED)
+        );
+      });
+    });
+
+    describe('when there is no existing identity in database', () => {
+      beforeEach(async () => {
+        identityRepositoryWrapperMock.identityRepository.findOne = jest
+          .fn()
+          .mockImplementationOnce(async () => null);
+
+        mockWallet();
+
+        try {
+          await service.createIdentity('private-key');
+        } catch (e) {
+          error = e;
+        }
+      });
+
+      it('should execute without error', () => {
+        expect(error).toBeNull();
+      });
+
+      it('should not clean up data', () => {
+        expect(commandBusMock.execute).not.toHaveBeenCalledWith(
+          new CleanupCommand()
+        );
+      });
+
+      it('should not force RSA key regeneration', () => {
+        expect(commandBusMock.execute).toHaveBeenCalledWith(
+          new RefreshKeysCommand(false)
         );
       });
     });
