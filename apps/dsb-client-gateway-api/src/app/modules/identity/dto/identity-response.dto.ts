@@ -24,7 +24,7 @@ export class RoleDto implements Role {
   @ApiProperty({
     type: String,
     description: 'Full role namespace: `<role>.roles.<application namespace>`.',
-    example: 'user.roles.ddhub.apps.energyweb.iam.ewc',
+    example: 'user.roles.ewds.apps.energyweb.iam.ewc',
   })
   namespace: string;
 

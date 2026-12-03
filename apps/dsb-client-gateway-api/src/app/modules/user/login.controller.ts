@@ -43,12 +43,12 @@ export class LoginController {
     description: [
       'Tells whether user login is enabled.',
       '',
-      '**Returns**',
-      '- `authEnabled`: set with `USER_AUTH_ENABLED` (default `false`).',
-      '',
       '**Notes**',
       '- `true`: protected endpoints need a login token or an API key.',
       '- `false`: no credentials are needed, and login is not available.',
+      '',
+      '**Returns**',
+      '- `authEnabled`: set with `USER_AUTH_ENABLED` (default `false`).',
     ].join('\n'),
   })
   @ApiResponse({
@@ -70,15 +70,15 @@ export class LoginController {
     description: [
       'Gets new tokens without sending the password again.',
       '',
+      '**Notes**',
+      '- Call it before the access token expires.',
+      '- Only when `USER_AUTH_ENABLED=true`.',
+      '',
       '**Send**',
       '- `refreshToken`: from an earlier login or refresh.',
       '',
       '**Returns**',
       '- A new access token (valid 1 hour) and refresh token (valid 20 hours).',
-      '',
-      '**Notes**',
-      '- Call it before the access token expires.',
-      '- Only when `USER_AUTH_ENABLED=true`.',
     ].join('\n'),
   })
   @ApiResponse({
@@ -117,16 +117,16 @@ export class LoginController {
     description: [
       'Logs in with a username and password.',
       '',
+      '**Notes**',
+      '- Send the access token as `Authorization: Bearer <accessToken>`.',
+      '- To log out, discard the tokens.',
+      '- Only when `USER_AUTH_ENABLED=true`.',
+      '',
       '**Send**',
       '- `username` and `password`.',
       '',
       '**Returns**',
       '- `accessToken` (valid 1 hour), `refreshToken` (valid 20 hours), `role` and `username`.',
-      '',
-      '**Notes**',
-      '- Send the access token as `Authorization: Bearer <accessToken>`.',
-      '- To log out, discard the tokens.',
-      '- Only when `USER_AUTH_ENABLED=true`.',
     ].join('\n'),
   })
   @ApiResponse({

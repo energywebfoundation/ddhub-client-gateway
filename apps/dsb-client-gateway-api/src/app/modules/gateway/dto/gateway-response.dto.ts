@@ -64,7 +64,7 @@ export class GatewayResponseDto implements GatewayConfig {
   @ApiProperty({
     type: String,
     description: 'Application namespace the gateway enrols under (`PARENT_NAMESPACE`). The required role is `user.roles.<namespace>`.',
-    example: 'ddhub.apps.energyweb.iam.ewc',
+    example: 'ewds.apps.energyweb.iam.ewc',
   })
   namespace: string;
 

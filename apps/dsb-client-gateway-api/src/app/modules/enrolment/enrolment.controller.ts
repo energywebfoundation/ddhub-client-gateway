@@ -29,13 +29,13 @@ export class EnrolmentController {
     description: [
       'Shows the roles of the gateway and their status.',
       '',
-      '**Returns**',
-      '- `roles`: a list of the gateway roles, each with its `status`: `NOT_ENROLLED`, `AWAITING_APPROVAL`, `APPROVED`, `REJECTED` or `SYNCED`.',
-      '',
       '**Notes**',
       '- The gateway is ready when every required role is `SYNCED`.',
       '- Updated about once a minute.',
       '- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.',
+      '',
+      '**Returns**',
+      '- `roles`: a list of the gateway roles, each with its `status`: `NOT_ENROLLED`, `AWAITING_APPROVAL`, `APPROVED`, `REJECTED` or `SYNCED`.',
     ].join('\n'),
   })
   @ApiResponse({

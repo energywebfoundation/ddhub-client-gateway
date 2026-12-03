@@ -204,7 +204,8 @@ export class GetChannelQualifiedDidsDto {
     description: [
       'DIDs allowed on the channel: the listed DIDs plus the holders of the listed roles.',
       '- For `pub` and `upload`, these are the recipients.',
-      '- Updated about once a minute; empty until the gateway identity is set up.',
+      '- The listed DIDs are always included.',
+      '- Role holders are updated about once a minute, once the gateway identity is set up.',
     ].join('\n'),
     example: [DID_EXAMPLE, DID_EXAMPLE_2],
     type: [String],

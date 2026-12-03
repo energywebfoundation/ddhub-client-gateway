@@ -39,7 +39,6 @@ export class KeysController {
       '**Notes**',
       '- Association keys let other parties send messages to this gateway on anonymous external channels. Each is valid for `ASSOCIATION_KEY_INTERVAL` hours (default 24).',
       '- Existing keys are kept.',
-      '- If a key cannot be registered with the Message Broker, the request still succeeds and the key shows `isSent: false`.',
     ].join('\n'),
   })
   @ApiResponse({
@@ -90,6 +89,7 @@ export class KeysController {
       '- Use it when keys show `isSent: false`.',
       '- Creates the keys first if they are missing.',
       '- Fails when the Message Broker cannot be reached.',
+      '- Safe to repeat.',
     ].join('\n'),
   })
   @ApiResponse({
@@ -111,6 +111,8 @@ export class KeysController {
       '**Notes**',
       '- Needs `AK_FQCN`, `AK_TOPIC_NAME`, `AK_TOPIC_OWNER` and `AK_TOPIC_VERSION` to be set.',
       '- Nothing is sent when a setting is missing, the channel or topic is unknown, or there are no keys.',
+      '- Nothing is sent when the association keys channel is an anonymous external channel.',
+      '- Sends the current and next key each time, even if they were already shared.',
       '- Always returns `204`: send errors are not reported. Check `isShared` on the keys.',
     ].join('\n'),
   })

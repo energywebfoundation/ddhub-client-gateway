@@ -13,7 +13,7 @@ export class GetMessagesDto {
   @IsNotEmpty()
   @ApiProperty({
     type: String,
-    example: 'ddhub.apps.energyweb.channel.operating.envelope',
+    example: 'ewds.apps.energyweb.channel.operating.envelope',
     description: [
       'Name of the channel. Required.',
       '- Fetching new messages: the channel to read.',
@@ -63,7 +63,7 @@ export class GetMessagesDto {
   @ApiProperty({
     type: String,
     required: false,
-    example: 'ddhub.apps.energyweb.iam.ewc',
+    example: 'ewds.apps.energyweb.iam.ewc',
     description:
       'Application namespace that owns the topic. Must be sent together with `topicName` (same rules as `topicName`).',
   })

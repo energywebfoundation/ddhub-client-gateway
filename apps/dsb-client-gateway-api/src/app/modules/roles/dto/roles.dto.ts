@@ -11,7 +11,7 @@ export class SearchApplicationsQueryDto {
   @ApiProperty({
     description:
       'Search phrase matched by SSI Hub against application and organisation names and namespaces. Between 3 and 247 characters.',
-    example: 'ddhub',
+    example: 'ewds',
     type: String,
     minLength: 3,
     maxLength: 247,
@@ -24,7 +24,7 @@ export class GetRolesByNamespaceDto {
   @IsString()
   @ApiProperty({
     description: 'Namespace of the application or organisation.',
-    example: 'ddhub.apps.energyweb.iam.ewc',
+    example: 'ewds.apps.energyweb.iam.ewc',
     type: String,
   })
   public namespace: string;
@@ -54,7 +54,7 @@ export class RequestRoleDto {
   @IsNotEmpty()
   @ApiProperty({
     description: 'Full role namespace to request: `<role>.roles.<application namespace>`.',
-    example: 'user.roles.ddhub.apps.energyweb.iam.ewc',
+    example: 'user.roles.ewds.apps.energyweb.iam.ewc',
     type: String,
   })
   public role: string;

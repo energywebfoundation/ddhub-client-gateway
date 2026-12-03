@@ -71,7 +71,7 @@ export class GetMessagesResponseDto {
   @ApiProperty({
     description: 'Application namespace that owns the topic. Empty when the topic is unknown to this gateway.',
     type: String,
-    example: 'ddhub.apps.energyweb.iam.ewc',
+    example: 'ewds.apps.energyweb.iam.ewc',
   })
   topicOwner: string;
 

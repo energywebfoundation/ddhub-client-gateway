@@ -58,12 +58,12 @@ export class AddressBookController {
     description: [
       'Saves a DID with a friendly name (alias).',
       '',
-      '**Send**',
-      '- `did` and `alias` (3 to 255 characters, unique).',
-      '',
       '**Notes**',
       '- An existing contact with the same DID gets the new alias.',
       '- The DID itself is not checked.',
+      '',
+      '**Send**',
+      '- `did` and `alias` (3 to 255 characters, unique).',
     ].join('\n'),
   })
   @ApiResponse({
@@ -105,11 +105,11 @@ export class AddressBookController {
     description: [
       'Changes the alias of a contact.',
       '',
-      '**Send**',
-      '- `alias`: 3 to 255 characters, unique.',
-      '',
       '**Notes**',
       '- For an unknown DID nothing changes, and the call still returns `204`.',
+      '',
+      '**Send**',
+      '- `alias`: 3 to 255 characters, unique.',
     ].join('\n'),
   })
   @ApiParam(UNVALIDATED_DID_PARAM)
@@ -160,11 +160,11 @@ export class AddressBookController {
     description: [
       'Gets one contact.',
       '',
-      '**Returns**',
-      '- The DID and its alias.',
-      '',
       '**Notes**',
       '- An unknown DID returns `400 CONTACT::NOT_FOUND`.',
+      '',
+      '**Returns**',
+      '- The DID and its alias.',
     ].join('\n'),
   })
   @ApiResponse({

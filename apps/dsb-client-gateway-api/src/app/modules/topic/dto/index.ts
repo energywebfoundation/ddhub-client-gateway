@@ -58,7 +58,7 @@ const VERSION_EXAMPLE = '1.0.9';
 
 const OWNER_DESCRIPTION =
   'Owner of the topic: the namespace of the application (in the Energy Web SSI-Hub) the topic belongs to.';
-const OWNER_EXAMPLE = 'ddhub.apps.energyweb.iam.ewc';
+const OWNER_EXAMPLE = 'ewds.apps.energyweb.iam.ewc';
 const OWNER_RULES =
   'Must be an application namespace, for example `<app>.apps.<org>.iam.ewc`.';
 
@@ -429,7 +429,7 @@ export class GetTopicsCountQueryDto {
   @ApiProperty({
     description: 'Application namespace, for example `<app>.apps.<org>.iam.ewc`. Repeat it for several (`?owner=a&owner=b`).',
     example: [
-      'ddhub.apps.energyweb.iam.ewc',
+      'ewds.apps.energyweb.iam.ewc',
       'marketoperator.apps.energyweb.iam.ewc',
     ],
     type: [String],

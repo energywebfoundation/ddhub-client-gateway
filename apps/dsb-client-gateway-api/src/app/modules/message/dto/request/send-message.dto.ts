@@ -28,7 +28,7 @@ export class SendMessageDto {
     type: String,
     pattern: FQCN_PATTERN,
     maxLength: 255,
-    example: 'ddhub.apps.energyweb.channel.operating.envelope',
+    example: 'ewds.apps.energyweb.channel.operating.envelope',
   })
   fqcn: string;
 
@@ -75,7 +75,7 @@ export class SendMessageDto {
   @IsNotEmpty()
   @ApiProperty({
     type: String,
-    example: 'ddhub.apps.energyweb.iam.ewc',
+    example: 'ewds.apps.energyweb.iam.ewc',
     description: 'Application namespace that owns the topic.',
   })
   topicOwner: string;
@@ -160,7 +160,7 @@ export class uploadMessageBodyDto {
     type: String,
     pattern: FQCN_PATTERN,
     maxLength: 255,
-    example: 'ddhub.apps.energyweb.channel.meter.reads.upload',
+    example: 'ewds.apps.energyweb.channel.meter.reads.upload',
   })
   fqcn: string;
 
@@ -187,7 +187,7 @@ export class uploadMessageBodyDto {
   @IsNotEmpty()
   @ApiProperty({
     type: String,
-    example: 'ddhub.apps.energyweb.iam.ewc',
+    example: 'ewds.apps.energyweb.iam.ewc',
     description: 'Application namespace that owns the topic.',
   })
   topicOwner: string;

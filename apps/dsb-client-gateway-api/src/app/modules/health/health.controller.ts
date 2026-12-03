@@ -12,12 +12,12 @@ export class HealthController {
     description: [
       'Tells whether the API is running.',
       '',
-      '**Returns**',
-      '- `{ "message": "OK" }` with HTTP 200.',
-      '',
       '**Notes**',
       '- Meant for liveness and load balancer checks.',
       '- Does not check the database, Message Broker or SSI Hub.',
+      '',
+      '**Returns**',
+      '- `{ "message": "OK" }` with HTTP 200.',
     ].join('\n'),
   })
   @ApiResponse({

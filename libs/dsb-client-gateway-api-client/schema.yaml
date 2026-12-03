@@ -2,7 +2,7 @@ openapi: "3.0.0"
 paths:
   /api/v2/identity:
     get:
-      description: "Shows the gateway identity and whether it is ready.\n\n**Returns**\n- `address` and `publicKey` of the identity.\n- `balance`: funds on the address (`NONE`, `LOW` or `OK`).\n- `enrolment`: the roles of the gateway and their status.\n\n**Notes**\n- Ready when `balance` is not `NONE` and every required role is `SYNCED`.\n- `ID::NO_PRIVATE_KEY` when no identity is set up yet.\n- Needs the blockchain to be reachable.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
+      description: "Shows the gateway identity and whether it is ready.\n\n**Notes**\n- Ready when `balance` is not `NONE` and every required role is `SYNCED`.\n- `ID::NO_PRIVATE_KEY` when no identity is set up yet.\n- Needs the blockchain to be reachable.\n- `balance` is checked on every call; `enrolment` can be up to about a minute old.\n\n**Returns**\n- `address` and `publicKey` of the identity.\n- `balance`: funds on the address (`NONE`, `LOW` or `OK`).\n- `enrolment`: the roles of the gateway and their status.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
       operationId: "IdentityController_get"
       parameters: []
       responses:
@@ -44,7 +44,7 @@ paths:
           - "messaging"
         mtls: false
     post:
-      description: "Sets or replaces the private key that defines the gateway identity (DID).\n\n**Send**\n- `privateKey`: 64 hex characters, with or without `0x`.\n\n**Returns**\n- The new identity, with its balance and enrolment.\n\n**Notes**\n- The address of the key must hold funds: setting up the identity costs a small transaction fee.\n- A different key deletes all data of the previous identity (channels, topics, applications, contacts, clients, messages).\n- Sending the current key again keeps everything.\n- Without `privateKey` a new, unfunded key is generated, so the request fails.\n- Can take a while: it waits for the blockchain and SSI Hub.\n- The gateway then requests its role automatically.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
+      description: "Sets or replaces the private key that defines the gateway identity (DID).\n\n**Notes**\n- The address of the key must hold funds: setting up the identity costs a small transaction fee.\n- A different key deletes all data of the previous identity (channels, topics, applications, contacts, clients, messages, downloaded files, association keys).\n- Without `privateKey` a new, unfunded key is generated, so the request fails.\n- Can take a while: it waits for the blockchain and SSI Hub.\n- The gateway then requests its role automatically.\n\n**Send**\n- `privateKey`: 64 hex characters, with or without `0x`.\n\n**Returns**\n- The new identity, with its balance and enrolment.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
       operationId: "IdentityController_post"
       parameters: []
       requestBody:
@@ -93,7 +93,7 @@ paths:
         mtls: false
   /api/v2/identity/claims:
     get:
-      description: "Lists the role claims SSI Hub holds for the gateway DID.\n\n**Returns**\n- The gateway DID and a list of its claims. Each claim has its role, approval status and `syncedToDidDoc` (published in the DID document).\n\n**Notes**\n- Only roles that were requested are listed.\n- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
+      description: "Lists the role claims SSI Hub holds for the gateway DID.\n\n**Notes**\n- Only roles that were requested are listed.\n- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.\n\n**Returns**\n- The gateway DID and a list of its claims. Each claim has its role, approval status and `syncedToDidDoc` (published in the DID document).\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
       operationId: "IdentityController_getClaims"
       parameters: []
       responses:
@@ -130,7 +130,7 @@ paths:
         mtls: false
   /api/v2/enrol:
     get:
-      description: "Shows the roles of the gateway and their status.\n\n**Returns**\n- `roles`: a list of the gateway roles, each with its `status`: `NOT_ENROLLED`, `AWAITING_APPROVAL`, `APPROVED`, `REJECTED` or `SYNCED`.\n\n**Notes**\n- The gateway is ready when every required role is `SYNCED`.\n- Updated about once a minute.\n- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
+      description: "Shows the roles of the gateway and their status.\n\n**Notes**\n- The gateway is ready when every required role is `SYNCED`.\n- Updated about once a minute.\n- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.\n\n**Returns**\n- `roles`: a list of the gateway roles, each with its `status`: `NOT_ENROLLED`, `AWAITING_APPROVAL`, `APPROVED`, `REJECTED` or `SYNCED`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
       operationId: "EnrolmentController_get"
       parameters: []
       responses:
@@ -204,7 +204,7 @@ paths:
         mtls: false
   /api/v2/certificate:
     post:
-      description: "Uploads the certificate the gateway uses to connect securely to the EWDS Message Broker.\n\n**Send** (form upload)\n- `certificate`: PEM file. Required.\n- `privateKey`: PEM file without a password. Required.\n- `caCertificate`: PEM file. Only for a Message Broker with a private certificate authority.\n\n**Returns**\n- `201` with an empty body.\n\n**Notes**\n- Each upload replaces the previous files; leaving out `caCertificate` removes an earlier one.\n- With the default settings, channels, topics and messaging work only once a certificate is in place.\n- Files are not checked on upload: a wrong file shows up later as `mtlsIsValid: false` in the gateway status.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
+      description: "Uploads the certificate the gateway uses to connect securely to the EWDS Message Broker.\n\n**Notes**\n- Each upload replaces the previous files; leaving out `caCertificate` removes an earlier one.\n- With the default settings, channels, topics and messaging work only once a certificate is in place.\n\n**Send** (form upload)\n- `certificate`: PEM file. Required.\n- `privateKey`: PEM file without a password. Required.\n- `caCertificate`: PEM file. Only for a Message Broker with a private certificate authority.\n\n**Returns**\n- `201` with an empty body.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
       operationId: "CertificateController_save"
       parameters: []
       requestBody:
@@ -320,7 +320,7 @@ paths:
         mtls: true
   /api/v2/channels/messages/count/{fqcn}:
     get:
-      description: "Counts the stored messages of one channel.\n\n**Send**\n- `fqcn` of a channel with message forms enabled.\n\n**Returns**\n- Sent messages for a `pub` channel; received messages for other types.\n\n**Notes**\n- `CHANNEL::MESSAGE_FORMS_ONLY` when message forms are off for the channel.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Counts the stored messages of one channel.\n\n**Notes**\n- `CHANNEL::MESSAGE_FORMS_ONLY` when message forms are off for the channel.\n\n**Send**\n- `fqcn` of a channel with message forms enabled.\n\n**Returns**\n- Sent messages for a `pub` channel; received messages for other types.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "ChannelController_getCount"
       parameters:
         - name: "fqcn"
@@ -370,7 +370,7 @@ paths:
         mtls: true
   /api/v2/channels:
     post:
-      description: "Creates a channel: which topics, in which direction, and with which DIDs or roles.\n\n**Send**\n- `fqcn`: unique name (lowercase letters, digits and dots).\n- `type`: `pub`, `sub`, `upload` or `download`.\n- `conditions.topics`: topics that exist on the Message Broker; their schema type must fit the channel type.\n- `conditions.dids`, `conditions.roles`: who can exchange data on the channel.\n- `payloadEncryption`, `messageForms`, `useAnonymousExtChannel`.\n\n**Returns**\n- The created channel.\n\n**Notes**\n- Send `conditions` and `conditions.topics` even when empty (`[]`).\n- `type`, `useAnonymousExtChannel` and `messageForms` cannot be changed later.\n- Recipients (`qualifiedDids`) are updated about once a minute.\n- On an error, check whether the channel was created before retrying.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Creates a channel: which topics, in which direction, and with which DIDs or roles.\n\n**Notes**\n- Send `conditions` and `conditions.topics` even when empty (`[]`).\n- `type`, `useAnonymousExtChannel` and `messageForms` cannot be changed later.\n- Recipients (`qualifiedDids`) are updated about once a minute.\n- On an error, check whether the channel was created before retrying.\n\n**Send**\n- `fqcn`: unique name (lowercase letters, digits and dots).\n- `type`: `pub`, `sub`, `upload` or `download`.\n- `conditions.topics`: topics that exist on the Message Broker; their schema type must fit the channel type.\n- `conditions.dids`, `conditions.roles`: who can exchange data on the channel.\n- `payloadEncryption`, `messageForms`, `useAnonymousExtChannel`.\n\n**Returns**\n- The created channel. Once the gateway identity is set up, it already lists its recipients (`qualifiedDids`).\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "ChannelController_create"
       parameters: []
       requestBody:
@@ -417,7 +417,7 @@ paths:
           - "superadmin"
         mtls: true
     get:
-      description: "Lists the channels of this gateway.\n\n**Send** (optional filters)\n- `type`, `payloadEncryption`, `messageForms`, `useAnonymousExtChannel`.\n\n**Returns**\n- A list of all matching channels, not paged.\n\n**Notes**\n- `?messageForms=false` is read as `true`; send an empty value (`?messageForms=`) to filter on `false`. The same applies to the other true/false filters.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Lists the channels of this gateway.\n\n**Notes**\n- `?messageForms=false` is read as `true`; send an empty value (`?messageForms=`) to filter on `false`. The same applies to the other true/false filters.\n\n**Send** (optional filters)\n- `type`, `payloadEncryption`, `messageForms`, `useAnonymousExtChannel`.\n\n**Returns**\n- A list of all matching channels, not paged.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "ChannelController_getByType"
       parameters:
         - name: "type"
@@ -495,7 +495,7 @@ paths:
         mtls: true
   /api/v2/channels/{fqcn}:
     get:
-      description: "Gets the configuration of one channel.\n\n**Returns**\n- Type, settings, conditions, topics, `qualifiedDids` and timestamps.\n\n**Notes**\n- `qualifiedDids` is updated about once a minute.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Gets the configuration of one channel.\n\n**Notes**\n- `qualifiedDids` is updated about once a minute.\n\n**Returns**\n- Type, settings, conditions, topics, `qualifiedDids` and timestamps.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "ChannelController_get"
       parameters:
         - name: "fqcn"
@@ -545,7 +545,7 @@ paths:
           - "messaging"
         mtls: true
     delete:
-      description: "Deletes a channel.\n\n**Notes**\n- Messages already stored for it stay listed.\n- Nothing changes on the Message Broker.\n- Cannot be undone.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Deletes a channel.\n\n**Notes**\n- Messages already stored for it stay listed.\n- Nothing changes on the Message Broker.\n- The `fqcn` can be used for a new channel straight away.\n- Cannot be undone.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "ChannelController_delete"
       parameters:
         - name: "fqcn"
@@ -590,7 +590,7 @@ paths:
           - "superadmin"
         mtls: true
     put:
-      description: "Updates the encryption setting and the conditions of a channel.\n\n**Send**\n- `type`: must equal the current type.\n- `payloadEncryption`: the new value.\n- `conditions` (`dids`, `roles`, `topics`, `responseTopics`): full lists that replace the current ones.\n\n**Returns**\n- The updated channel.\n\n**Notes**\n- `useAnonymousExtChannel`: omit it or send the current value.\n- `messageForms` is ignored.\n- Send `conditions`, `topics` and `responseTopics` even when empty (`[]`).\n- On an error, check whether the change was saved before retrying.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Updates the encryption setting and the conditions of a channel.\n\n**Notes**\n- `useAnonymousExtChannel`: omit it or send the current value.\n- `messageForms` is ignored.\n- Send `conditions`, `topics` and `responseTopics` even when empty (`[]`).\n- On an error, check whether the change was saved before retrying.\n\n**Send**\n- `type`: must equal the current type.\n- `payloadEncryption`: the new value.\n- `conditions` (`dids`, `roles`, `topics`, `responseTopics`): full lists that replace the current ones.\n\n**Returns**\n- The updated channel. Once the gateway identity is set up, its recipients (`qualifiedDids`) already reflect the change.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "ChannelController_update"
       parameters:
         - name: "fqcn"
@@ -646,7 +646,7 @@ paths:
         mtls: true
   /api/v2/channels/{fqcn}/qualifiedDids:
     get:
-      description: "Lists the DIDs allowed on a channel.\n\n**Returns**\n- `qualifiedDids`: the listed DIDs plus the holders of the listed roles. For `pub` and `upload` channels these are the recipients.\n\n**Notes**\n- Updated when the channel changes, and about once a minute after that.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Lists the DIDs allowed on a channel.\n\n**Notes**\n- Updated when the channel changes, and about once a minute after that.\n\n**Returns**\n- `qualifiedDids`: the listed DIDs plus the holders of the listed roles. For `pub` and `upload` channels these are the recipients.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "ChannelController_getQualifiedDids"
       parameters:
         - name: "fqcn"
@@ -729,7 +729,7 @@ paths:
         mtls: true
   /api/v2/messages/sent/download/{cgwId}:
     get:
-      description: "Downloads the original copy of a file this gateway uploaded.\n\n**Send**\n- `cgwId`: the `clientGatewayMessageId` of the upload (UUID v4).\n\n**Returns**\n- The raw file content, without a file name or content type.\n\n**Notes**\n- A copy exists only for uploads on channels with message forms enabled.\n- The copy is kept as long as the Message Broker keeps messages.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Downloads the original copy of a file this gateway uploaded.\n\n**Notes**\n- A copy exists only for uploads on channels with message forms enabled.\n- The copy is kept as long as the Message Broker keeps messages.\n\n**Send**\n- `cgwId`: the `clientGatewayMessageId` of the upload (UUID v4).\n\n**Returns**\n- The raw file content, without a file name or content type.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "MessageController_downloadOfflineFile"
       parameters:
         - name: "cgwId"
@@ -781,7 +781,7 @@ paths:
         mtls: true
   /api/v2/messages/sent:
     get:
-      description: "Lists the messages and files this gateway has sent and stored.\n\n**Send** (all optional)\n- `fqcn`: only this channel.\n- `topicName`, `topicOwner`: exact match.\n- `clientGatewayMessageId`: only this message; other filters and paging are ignored.\n- `messageId`, `transactionId`: replies this gateway sent to a received message or transaction.\n- `initiatingMessageId`, `initiatingTransactionId`: the original message that a received reply refers to.\n- `page`, `limit`: paging (default 5 per page).\n\n**Returns**\n- A list of sent messages, newest first. Each has the original payload, delivery counters and a delivery result for each recipient.\n\n**Notes**\n- Only channels with message forms enabled store messages.\n- With a reply filter, `fqcn` is ignored.\n- An unknown `clientGatewayMessageId` currently returns `500 DHCG::UNKNOWN`.\n- Old messages are removed when `CLEANUP_MESSAGES_CRON_ENABLED=true`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Lists the messages and files this gateway has sent and stored.\n\n**Notes**\n- Only channels with message forms enabled store messages.\n- With a reply filter, `fqcn` is ignored.\n- An unknown `clientGatewayMessageId` currently returns `500 DHCG::UNKNOWN`.\n- When `CLEANUP_MESSAGES_CRON_ENABLED=true` (default `false`), stored messages are removed once they are older than the time EWDS keeps messages.\n\n**Send** (all optional)\n- `fqcn`: only this channel.\n- `topicName`, `topicOwner`: exact match.\n- `clientGatewayMessageId`: only this message; other filters and paging are ignored.\n- `messageId`, `transactionId`: replies this gateway sent to a received message or transaction.\n- `initiatingMessageId`, `initiatingTransactionId`: the original message that a received reply refers to.\n- `page`, `limit`: paging (default 5 per page).\n\n**Returns**\n- A list of sent messages, newest first. Each has the original payload, delivery counters and a delivery result for each recipient.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "MessageController_getSentMessages"
       parameters:
         - name: "limit"
@@ -797,7 +797,7 @@ paths:
           in: "query"
           description: "Only messages sent on this channel. Ignored with a reply filter."
           schema:
-            example: "ddhub.apps.energyweb.channel.operating.envelope"
+            example: "ewds.apps.energyweb.channel.operating.envelope"
             type: "string"
         - name: "initiatingMessageId"
           required: false
@@ -847,7 +847,7 @@ paths:
           in: "query"
           description: "Exact match filter on the application namespace that owns the topic."
           schema:
-            example: "ddhub.apps.energyweb.iam.ewc"
+            example: "ewds.apps.energyweb.iam.ewc"
             type: "string"
         - name: "page"
           required: false
@@ -900,7 +900,7 @@ paths:
         mtls: true
   /api/v2/messages/received:
     get:
-      description: "Lists the messages this gateway has received and stored.\n\n**Send**\n- `fqcn`: required; ignored when a reply filter is given.\n- `topicName`, `topicOwner`, `messageId`: exact match.\n- `initiatingMessageId`, `initiatingTransactionId`: the message that started a conversation.\n- `messageIds`, `transactionId`: replies to those messages or that transaction.\n- `amount`: maximum number of messages (default 3). No paging.\n\n**Returns**\n- A list of received messages, newest first. Each has `isRead`, the sender alias and reply counts.\n- `decryption.status` is always `NOT_REQUIRED`; `topicSchemaType` is always `JSD7`.\n\n**Notes**\n- Only channels with message forms enabled store messages.\n- Listing does not change which new messages you receive; the same messages can be listed again.\n- Old messages are removed when `CLEANUP_MESSAGES_CRON_ENABLED=true`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Lists the messages this gateway has received and stored.\n\n**Notes**\n- Only channels with message forms enabled store messages.\n- Listing does not change which new messages you receive; the same messages can be listed again.\n- When `CLEANUP_MESSAGES_CRON_ENABLED=true` (default `false`), stored messages are removed once they are older than the time EWDS keeps messages.\n\n**Send**\n- `fqcn`: required; ignored when a reply filter is given.\n- `topicName`, `topicOwner`, `messageId`: exact match.\n- `initiatingMessageId`, `initiatingTransactionId`: the message that started a conversation.\n- `messageIds`, `transactionId`: replies to those messages or that transaction.\n- `amount`: maximum number of messages (default 3). No paging.\n\n**Returns**\n- A list of received messages, newest first. Each has `isRead`, the sender alias and reply counts.\n- `decryption.status` is always `NOT_REQUIRED`; `topicSchemaType` is always `JSD7`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "MessageController_getReceivedMessages"
       parameters:
         - name: "fqcn"
@@ -908,7 +908,7 @@ paths:
           in: "query"
           description: "Name of the channel. Required.\n- Fetching new messages: the channel to read.\n- Listing stored messages: only this channel, unless a reply filter is given."
           schema:
-            example: "ddhub.apps.energyweb.channel.operating.envelope"
+            example: "ewds.apps.energyweb.channel.operating.envelope"
             type: "string"
         - name: "from"
           required: false
@@ -937,7 +937,7 @@ paths:
           in: "query"
           description: "Application namespace that owns the topic. Must be sent together with `topicName` (same rules as `topicName`)."
           schema:
-            example: "ddhub.apps.energyweb.iam.ewc"
+            example: "ewds.apps.energyweb.iam.ewc"
             type: "string"
         - name: "clientId"
           required: false
@@ -1025,7 +1025,7 @@ paths:
         mtls: true
   /api/v2/messages/ack:
     post:
-      description: "Marks received messages as read.\n\n**Send**\n- `messagesIds`: IDs of received messages (at least one).\n\n**Notes**\n- Only sets the read flag (`isRead`); it does not change which new messages you receive.\n- Marked for the logged-in user, or for the gateway when there is no user login.\n- A message counts as read once any user marked it.\n- Unknown IDs are accepted; repeating the call changes nothing.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Marks received messages as read.\n\n**Notes**\n- Only sets the read flag (`isRead`); it does not change which new messages you receive.\n- Marked for the logged-in user, or for the gateway when there is no user login.\n- A message counts as read once any user marked it.\n- Unknown IDs are accepted; repeating the call changes nothing.\n\n**Send**\n- `messagesIds`: IDs of received messages (at least one).\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "MessageController_ackMessages"
       parameters: []
       requestBody:
@@ -1070,7 +1070,7 @@ paths:
         mtls: true
   /api/v2/messages:
     get:
-      description: "Fetches the next new messages of a channel, oldest first.\n\n**Send**\n- `fqcn`: the channel to read.\n- `clientId`: name of your integration (letters and digits). Keep it the same between calls.\n- `amount`: maximum number of messages.\n- `topicName` and `topicOwner`: optional, only this topic (send both).\n- `from`: optional start time (ISO 8601). Keep it the same between calls.\n\n**Returns**\n- A list of messages, oldest first, verified and decrypted where needed.\n- On file channels, each message carries the `fileId` of a file.\n\n**Notes**\n- Each `clientId` gets every message; callers that share a `clientId` split the messages.\n- Delivery is at least once: messages are confirmed on your next call, so handle duplicates (for example by `id`).\n- An empty list does not always mean nothing is left; keep polling.\n- A call made while another call with the same `clientId` and channel runs returns an empty list.\n- Check `signatureValid` and `decryption.status` before trusting `payload`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Fetches the next new messages of a channel, oldest first.\n\n**Delivery**\n- Only messages on the channel topics, from DIDs allowed on the channel.\n- Each `clientId` gets every message; callers that share a `clientId` split the messages.\n- Delivery is at least once: messages are confirmed on your next call, so handle duplicates (for example by `id`).\n- EWDS keeps each message for 24 hours by default. Ask your EWDS admin whether your setup uses a different time.\n- A message that is not fetched within that time is no longer delivered, so poll regularly.\n- An empty list does not always mean nothing is left; keep polling.\n\n**Notes**\n- A call made while another call with the same `clientId` and channel runs returns an empty list.\n- Check `signatureValid` and `decryption.status` before trusting `payload`.\n- A message that fails the signature or decryption check is still returned once, with the failed status. It is not sent again.\n- If this gateway does not know the topic, the message comes without topic details and is not checked (`NOT_PERFORMED`).\n\n**Send**\n- `fqcn`: the channel to read.\n- `clientId`: name of your integration (letters and digits). Keep it the same between calls.\n- `amount`: maximum number of messages.\n- `topicName` and `topicOwner`: optional, only this topic (send both).\n- `from`: optional start time (ISO 8601). Keep it the same between calls.\n\n**Returns**\n- A list of messages, oldest first, verified and decrypted where needed.\n- On file channels, each message carries the `fileId` of a file.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "MessageController_getMessage"
       parameters:
         - name: "fqcn"
@@ -1078,7 +1078,7 @@ paths:
           in: "query"
           description: "Name of the channel. Required.\n- Fetching new messages: the channel to read.\n- Listing stored messages: only this channel, unless a reply filter is given."
           schema:
-            example: "ddhub.apps.energyweb.channel.operating.envelope"
+            example: "ewds.apps.energyweb.channel.operating.envelope"
             type: "string"
         - name: "from"
           required: false
@@ -1107,7 +1107,7 @@ paths:
           in: "query"
           description: "Application namespace that owns the topic. Must be sent together with `topicName` (same rules as `topicName`)."
           schema:
-            example: "ddhub.apps.energyweb.iam.ewc"
+            example: "ewds.apps.energyweb.iam.ewc"
             type: "string"
         - name: "clientId"
           required: false
@@ -1194,7 +1194,7 @@ paths:
           - "messaging"
         mtls: true
     post:
-      description: "Sends a message to every recipient of a `pub` channel.\n\n**Send**\n- `fqcn`: a `pub` channel with at least one recipient.\n- `topicName`, `topicOwner`, `topicVersion`: a topic of the channel.\n- `payload`: for `JSD7` topics, JSON that matches the topic schema.\n- `transactionId`: optional; reaches the recipients unchanged.\n- `initiatingMessageId`, `initiatingTransactionId`: optional, when replying.\n\n**Returns**\n- `clientGatewayMessageId` and a list of delivery results, one for each recipient.\n\n**Notes**\n- A `200` means the message was accepted, not that every recipient got it: check `recipients.failed`.\n- The message is signed, and encrypted when the channel has `payloadEncryption` enabled.\n- Every call sends a new message, even with the same content.\n- Needs a configured identity.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Sends a message to every recipient of a `pub` channel.\n\n**Delivery**\n- Recipients: every DID allowed on the channel (the listed DIDs plus the holders of the listed roles).\n- Each recipient gets its own copy of the message, with its own message ID.\n- Changes to who is allowed on the channel apply to new messages within about a minute.\n- EWDS keeps each message for 24 hours by default. Ask your EWDS admin whether your setup uses a different time.\n- A `200` means the message was accepted, not that every recipient got it: check `recipients.failed`.\n- Failed recipients are not retried. Sending again sends a new message to all recipients.\n\n**Notes**\n- The message is signed, and encrypted when the channel has `payloadEncryption` enabled.\n- With encryption, a recipient whose gateway has not published its keys still gets the message but cannot decrypt it. It still counts as sent.\n- Every call sends a new message, even with the same content.\n- Needs a configured identity.\n\n**Send**\n- `fqcn`: a `pub` channel with at least one recipient.\n- `topicName`, `topicOwner`, `topicVersion`: a topic of the channel.\n- `payload`: for `JSD7` topics, JSON that matches the topic schema.\n- `transactionId`: optional; reaches the recipients unchanged.\n- `initiatingMessageId`, `initiatingTransactionId`: optional, when replying.\n\n**Returns**\n- `clientGatewayMessageId` and a list of delivery results, one for each recipient.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "MessageController_create"
       parameters: []
       requestBody:
@@ -1249,7 +1249,7 @@ paths:
         mtls: true
   /api/v2/messages/download:
     get:
-      description: "Downloads a file sent to this gateway, checked and decrypted.\n\n**Send**\n- `fileId`: from a file message received on a `download` channel.\n\n**Returns**\n- The raw file content. Treat it as binary, whatever `Content-Type` says.\n- Headers: file name (the `fileId`), `sender`, `signature`, `clientGatewayMessageId`.\n\n**Notes**\n- Available as long as the Message Broker keeps the file.\n- A signature that does not match fails with `SIG::NO_MATCH`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Downloads a file sent to this gateway, checked and decrypted.\n\n**Notes**\n- Available as long as the Message Broker keeps the file.\n- A signature that does not match fails with `SIG::NO_MATCH`.\n\n**Send**\n- `fileId`: from a file message received on a `download` channel.\n\n**Returns**\n- The raw file content. Treat it as binary, whatever `Content-Type` says.\n- Headers: file name (the `fileId`), `sender`, `signature`, `clientGatewayMessageId`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "MessageController_downloadMessage"
       parameters:
         - name: "fileId"
@@ -1319,7 +1319,7 @@ paths:
         mtls: true
   /api/v2/messages/upload:
     post:
-      description: "Sends a CSV file to every recipient of an `upload` channel.\n\n**Send** (form upload)\n- `file`: CSV file (`text/csv`), at most `MAX_FILE_SIZE` (default 100 MB).\n- `fqcn`: an `upload` channel with at least one recipient.\n- `topicName`, `topicOwner`, `topicVersion`: a topic of the channel.\n- `transactionId`: optional.\n\n**Returns**\n- `clientGatewayMessageId` and a list of delivery results, one for each recipient.\n\n**Notes**\n- A `200` does not mean every recipient got the file: check `recipients.failed`.\n- The file is signed, and encrypted when the channel has `payloadEncryption` enabled.\n- The content is not checked against the topic schema.\n- Needs a configured identity.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Sends a CSV file to every recipient of an `upload` channel.\n\n**Delivery**\n- Recipients: every DID allowed on the channel (the listed DIDs plus the holders of the listed roles).\n- Each recipient gets its own copy of the file, with its own message ID.\n- A `200` does not mean every recipient got the file: check `recipients.failed`.\n- Failed recipients are not retried. Uploading again sends a new file to all recipients.\n\n**Notes**\n- The file is signed, and encrypted when the channel has `payloadEncryption` enabled.\n- The content is not checked against the topic schema.\n- Needs a configured identity.\n\n**Send** (form upload)\n- `file`: CSV file (`text/csv`), at most `MAX_FILE_SIZE` (default 100 MB).\n- `fqcn`: an `upload` channel with at least one recipient.\n- `topicName`, `topicOwner`, `topicVersion`: a topic of the channel.\n- `transactionId`: optional.\n\n**Returns**\n- `clientGatewayMessageId` and a list of delivery results, one for each recipient.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "MessageController_uploadFile"
       parameters: []
       requestBody:
@@ -1368,7 +1368,7 @@ paths:
         mtls: true
   /api/v2/keys/association:
     post:
-      description: "Creates the current and the next association key, if they are missing.\n\n**Notes**\n- Association keys let other parties send messages to this gateway on anonymous external channels. Each is valid for `ASSOCIATION_KEY_INTERVAL` hours (default 24).\n- Existing keys are kept.\n- If a key cannot be registered with the Message Broker, the request still succeeds and the key shows `isSent: false`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
+      description: "Creates the current and the next association key, if they are missing.\n\n**Notes**\n- Association keys let other parties send messages to this gateway on anonymous external channels. Each is valid for `ASSOCIATION_KEY_INTERVAL` hours (default 24).\n- Existing keys are kept.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
       operationId: "KeysController_forceGeneration"
       parameters: []
       responses:
@@ -1443,7 +1443,7 @@ paths:
         mtls: false
   /api/v2/keys/association/init:
     post:
-      description: "Registers the current and the next association key with the EWDS Message Broker again.\n\n**Notes**\n- Use it when keys show `isSent: false`.\n- Creates the keys first if they are missing.\n- Fails when the Message Broker cannot be reached.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
+      description: "Registers the current and the next association key with the EWDS Message Broker again.\n\n**Notes**\n- Use it when keys show `isSent: false`.\n- Creates the keys first if they are missing.\n- Fails when the Message Broker cannot be reached.\n- Safe to repeat.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
       operationId: "KeysController_initAssociationKeys"
       parameters: []
       responses:
@@ -1475,7 +1475,7 @@ paths:
         mtls: false
   /api/v2/keys/association/send:
     post:
-      description: "Shares the current and the next association key as a message on the association keys channel.\n\n**Notes**\n- Needs `AK_FQCN`, `AK_TOPIC_NAME`, `AK_TOPIC_OWNER` and `AK_TOPIC_VERSION` to be set.\n- Nothing is sent when a setting is missing, the channel or topic is unknown, or there are no keys.\n- Always returns `204`: send errors are not reported. Check `isShared` on the keys.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
+      description: "Shares the current and the next association key as a message on the association keys channel.\n\n**Notes**\n- Needs `AK_FQCN`, `AK_TOPIC_NAME`, `AK_TOPIC_OWNER` and `AK_TOPIC_VERSION` to be set.\n- Nothing is sent when a setting is missing, the channel or topic is unknown, or there are no keys.\n- Nothing is sent when the association keys channel is an anonymous external channel.\n- Sends the current and next key each time, even if they were already shared.\n- Always returns `204`: send errors are not reported. Check `isShared` on the keys.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
       operationId: "KeysController_sendAssociationKeys"
       parameters: []
       responses:
@@ -1543,7 +1543,7 @@ paths:
         mtls: false
   /api/v2/applications:
     get:
-      description: "Lists the applications in which the gateway holds a role.\n\n**Send**\n- `roleName`: `user` or `topiccreator`.\n\n**Returns**\n- A list of matching applications. Each has its namespace, details and topic count.\n\n**Notes**\n- Updated about once a minute.\n- Empty until the identity is set up and its roles are accepted.\n- An application in which the gateway lost its role can still be listed.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
+      description: "Lists the applications in which the gateway holds a role.\n\n**Notes**\n- Updated about once a minute.\n- Empty until the identity is set up and its roles are accepted.\n- An application in which the gateway lost its role can still be listed.\n\n**Send**\n- `roleName`: `user` or `topiccreator`.\n\n**Returns**\n- A list of matching applications. Each has its namespace, details and topic count.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
       operationId: "ApplicationsController_getApplications"
       parameters:
         - name: "roleName"
@@ -1595,7 +1595,7 @@ paths:
         mtls: false
   /api/v2/applications/{namespace}:
     get:
-      description: "Gets an application by its namespace.\n\n**Returns**\n- A list with the application, or an empty list when it is unknown.\n\n**Notes**\n- Covers the applications in which the gateway holds a role, updated about once a minute.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
+      description: "Gets an application by its namespace.\n\n**Notes**\n- Covers the applications in which the gateway holds a role, updated about once a minute.\n\n**Returns**\n- A list with the application, or an empty list when it is unknown.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
       operationId: "ApplicationsController_getApplicationsByNamespace"
       parameters:
         - name: "namespace"
@@ -1603,7 +1603,7 @@ paths:
           in: "path"
           description: "Full SSI-Hub namespace of the application, matched exactly (case sensitive, no wildcard or prefix matching)."
           schema:
-            example: "ddhub.apps.energyweb.iam.ewc"
+            example: "ewds.apps.energyweb.iam.ewc"
             type: "string"
       responses:
         200:
@@ -1647,7 +1647,7 @@ paths:
         mtls: false
   /api/v2/topics:
     get:
-      description: "Lists the topics of one application, each at its highest version.\n\n**Send**\n- `owner`: application namespace. Required.\n- `name`: optional, exact topic name.\n- `tags`: optional; a topic matches when one of its tags contains the given text.\n- `page`, `limit`: paging (default 5 per page).\n\n**Returns**\n- `records`: a list of topics, each with its schema.\n- `count`: number of matching topics across all pages.\n\n**Notes**\n- Covers the applications in which the gateway holds a role.\n- Changes made outside this gateway appear within about a minute.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Lists the topics of one application, each at its highest version.\n\n**Notes**\n- Covers the applications in which the gateway holds a role.\n- Changes made outside this gateway appear within about a minute.\n\n**Send**\n- `owner`: application namespace. Required.\n- `name`: optional, exact topic name.\n- `tags`: optional; a topic matches when one of its tags contains the given text.\n- `page`, `limit`: paging (default 5 per page).\n\n**Returns**\n- `records`: a list of topics, each with its schema.\n- `count`: number of matching topics across all pages.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "TopicsController_getTopics"
       parameters:
         - name: "limit"
@@ -1678,7 +1678,7 @@ paths:
           in: "query"
           description: "Application namespace whose topics to list (required). Must be an application namespace, for example `<app>.apps.<org>.iam.ewc`."
           schema:
-            example: "ddhub.apps.energyweb.iam.ewc"
+            example: "ewds.apps.energyweb.iam.ewc"
             type: "string"
         - name: "tags"
           required: false
@@ -1729,7 +1729,7 @@ paths:
           - "messaging"
         mtls: true
     post:
-      description: "Creates a topic with its first version.\n\n**Send**\n- `name`: unique within `owner`.\n- `owner`: application namespace.\n- `schemaType`: `JSD7` or `XML` for `pub` and `sub` channels; `XSD6`, `CSV` or `TSV` for `upload` and `download`. Cannot be changed later.\n- `version`: first version (`MAJOR.MINOR.PATCH`).\n- `schema` and `tags`.\n\n**Returns**\n- The new topic, including its `id`.\n\n**Notes**\n- On an error, check whether the topic was created before retrying; it can take up to a minute to appear.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Creates a topic with its first version.\n\n**Notes**\n- On an error, check whether the topic was created before retrying; it can take up to a minute to appear.\n\n**Send**\n- `name`: unique within `owner`.\n- `owner`: application namespace.\n- `schemaType`: `JSD7` or `XML` for `pub` and `sub` channels; `XSD6`, `CSV` or `TSV` for `upload` and `download`. Cannot be changed later.\n- `version`: first version (`MAJOR.MINOR.PATCH`).\n- `schema` and `tags`.\n\n**Returns**\n- The new topic, including its `id`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "TopicsController_postTopics"
       parameters: []
       requestBody:
@@ -1777,7 +1777,7 @@ paths:
         mtls: true
   /api/v2/topics/{id}/versions:
     get:
-      description: "Lists the versions of one topic.\n\n**Send**\n- `id`: topic id.\n- `page`, `limit`: paging (default 5 per page).\n\n**Returns**\n- `records`: a list of versions. Each has `version`, `name`, `owner`, `schemaType` and `tags`, without the schema.\n- `count`: number of versions across all pages.\n- `count: 0` for an unknown id.\n\n**Notes**\n- The order of the records is not guaranteed.\n- Changes made outside this gateway appear within about a minute.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Lists the versions of one topic.\n\n**Notes**\n- The order of the records is not guaranteed.\n- Changes made outside this gateway appear within about a minute.\n\n**Send**\n- `id`: topic id.\n- `page`, `limit`: paging (default 5 per page).\n\n**Returns**\n- `records`: a list of versions. Each has `version`, `name`, `owner`, `schemaType` and `tags`, without the schema.\n- `count`: number of versions across all pages.\n- `count: 0` for an unknown id.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "TopicsController_getTopicsHistoryById"
       parameters:
         - name: "id"
@@ -1843,7 +1843,7 @@ paths:
         mtls: true
   /api/v2/topics/{id}/versions/{versionNumber}:
     get:
-      description: "Gets one topic version with its schema.\n\n**Send**\n- `id` and `versionNumber` (`MAJOR.MINOR.PATCH`).\n\n**Returns**\n- The version, with `schema` as a JSON string (parse it before use).\n\n**Notes**\n- `TOPIC::NOT_FOUND` means the version does not exist.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Gets one topic version with its schema.\n\n**Notes**\n- `TOPIC::NOT_FOUND` means the version does not exist.\n- Changes made outside this gateway appear within about a minute.\n\n**Send**\n- `id` and `versionNumber` (`MAJOR.MINOR.PATCH`).\n\n**Returns**\n- The version, with `schema` as a JSON string (parse it before use).\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "TopicsController_getTopicHistoryByIdAndVersion"
       parameters:
         - name: "id"
@@ -1900,7 +1900,7 @@ paths:
           - "messaging"
         mtls: true
     put:
-      description: "Creates a new version of a topic, or replaces the schema of an existing version.\n\n**Send**\n- `id` and `versionNumber` (`MAJOR.MINOR.PATCH`).\n- `schema`: the schema of the version.\n\n**Returns**\n- The created or updated version.\n\n**Notes**\n- A new version keeps the name, owner, schema type and tags of the topic.\n- Replacing an existing schema affects everyone using that version; prefer a new version for incompatible changes.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Creates a new version of a topic, or replaces the schema of an existing version.\n\n**Notes**\n- A new version keeps the name, owner, schema type and tags of the topic.\n- Replacing an existing schema affects everyone using that version; prefer a new version for incompatible changes.\n\n**Send**\n- `id` and `versionNumber` (`MAJOR.MINOR.PATCH`).\n- `schema`: the schema of the version.\n\n**Returns**\n- The created or updated version.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "TopicsController_updateTopicsByIdAndVersion"
       parameters:
         - name: "id"
@@ -1962,7 +1962,7 @@ paths:
           - "superadmin"
         mtls: true
     delete:
-      description: "Deletes one version of a topic.\n\n**Send**\n- `id` and `versionNumber`.\n\n**Notes**\n- Other versions and the topic itself remain.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Deletes one version of a topic.\n\n**Notes**\n- Other versions and the topic itself remain.\n\n**Send**\n- `id` and `versionNumber`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "TopicsController_deleteTopicsByVersion"
       parameters:
         - name: "id"
@@ -2019,7 +2019,7 @@ paths:
         mtls: true
   /api/v2/topics/count:
     get:
-      description: "Counts the topics of one or more applications.\n\n**Send**\n- `owner`: application namespace. Repeat it for several (`?owner=a&owner=b`).\n\n**Returns**\n- A list of owners, each with its number of topics.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Counts the topics of one or more applications.\n\n**Notes**\n- Works for any application namespace, not only those in which the gateway holds a role.\n- Counts are always current.\n\n**Send**\n- `owner`: application namespace. Repeat it for several (`?owner=a&owner=b`).\n\n**Returns**\n- A list of owners, each with its number of topics.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "TopicsController_getTopicsCountByOwner"
       parameters:
         - name: "owner"
@@ -2028,7 +2028,7 @@ paths:
           description: "Application namespace, for example `<app>.apps.<org>.iam.ewc`. Repeat it for several (`?owner=a&owner=b`)."
           schema:
             example:
-              - "ddhub.apps.energyweb.iam.ewc"
+              - "ewds.apps.energyweb.iam.ewc"
               - "marketoperator.apps.energyweb.iam.ewc"
             type: "array"
             items:
@@ -2075,7 +2075,7 @@ paths:
         mtls: true
   /api/v2/topics/search:
     get:
-      description: "Searches topics by name.\n\n**Send**\n- `keyword`: text to find in topic names (`%` and `_` act as wildcards).\n- `owner`: optional application namespace.\n- `page`, `limit`: paging (default 5 per page).\n\n**Returns**\n- `records`: a list of matching topics, each at its highest version, with its schema.\n- `count`: number of matching topics across all pages.\n\n**Notes**\n- Covers the applications in which the gateway holds a role.\n- Changes made outside this gateway appear within about a minute.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Searches topics by name.\n\n**Notes**\n- Covers the applications in which the gateway holds a role.\n- Changes made outside this gateway appear within about a minute.\n\n**Send**\n- `keyword`: text to find in topic names (`%` and `_` act as wildcards).\n- `owner`: optional application namespace.\n- `page`, `limit`: paging (default 5 per page).\n\n**Returns**\n- `records`: a list of matching topics, each at its highest version, with its schema.\n- `count`: number of matching topics across all pages.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "TopicsController_getTopicsBySearch"
       parameters:
         - name: "keyword"
@@ -2090,7 +2090,7 @@ paths:
           in: "query"
           description: "Only return topics of this owner (exact match on the application namespace). Not format-validated on this endpoint. Omit to search all owners."
           schema:
-            example: "ddhub.apps.energyweb.iam.ewc"
+            example: "ewds.apps.energyweb.iam.ewc"
             type: "string"
         - name: "limit"
           required: false
@@ -2148,7 +2148,7 @@ paths:
         mtls: true
   /api/v2/topics/{id}:
     put:
-      description: "Replaces the tags of a topic.\n\n**Send**\n- `id` and `tags`: the full new list (`[]` removes all tags).\n\n**Returns**\n- The topic with its new tags.\n\n**Notes**\n- Tags apply to all versions.\n- Name, owner and schema type cannot be changed.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
+      description: "Replaces the tags of a topic.\n\n**Notes**\n- Tags apply to all versions.\n- Name, owner and schema type cannot be changed.\n\n**Send**\n- `id` and `tags`: the full new list (`[]` removes all tags).\n\n**Returns**\n- The topic with its new tags.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`.\n- Needs the gateway certificate to be uploaded, otherwise `403 DHCG::UNAUTHORIZED`."
       operationId: "TopicsController_updateTopics"
       parameters:
         - name: "id"
@@ -2251,7 +2251,7 @@ paths:
         mtls: true
   /api/v2/cron:
     get:
-      description: "Shows the latest result of each background job.\n\n**Returns**\n- A list of jobs that ran. Each has its result (`SUCCESS` or `FAILED`) and when it ran.\n\n**Notes**\n- Disabled jobs, and jobs that never ran, are not listed.\n- Cleared when the identity changes.\n- For failures, check the gateway logs.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
+      description: "Shows the latest result of each background job.\n\n**Notes**\n- Disabled jobs, and jobs that never ran, are not listed.\n- Cleared when the identity changes.\n- For failures, check the gateway logs.\n\n**Returns**\n- A list of jobs that ran. Each has its result (`SUCCESS` or `FAILED`) and when it ran.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
       operationId: "CronController_getJobsResults"
       parameters: []
       responses:
@@ -2290,7 +2290,7 @@ paths:
         mtls: false
   /api/v2/gateway:
     get:
-      description: "Shows the gateway status and settings.\n\n**Returns**\n- Version, DID, whether login is enabled, Message Broker status, certificate status, enrolment namespace and association key sharing.\n\n**Notes**\n- Checks the Message Broker on every call; a failing broker shows as `messageBrokerStatus: ERROR`.\n\n**Access**\n\n- Public: no login token or API key needed."
+      description: "Shows the gateway status and settings.\n\n**Notes**\n- Checks the Message Broker on every call; a failing broker shows as `messageBrokerStatus: ERROR`.\n- `messageBrokerStatus: OK` means the Message Broker answered; it does not show whether the gateway is logged in.\n\n**Returns**\n- Version, DID, whether login is enabled, Message Broker status, certificate status, enrolment namespace and association key sharing.\n\n**Access**\n\n- Public: no login token or API key needed."
       operationId: "GatewayController_get"
       parameters: []
       responses:
@@ -2316,7 +2316,7 @@ paths:
         mtls: false
   /api/v2/health:
     get:
-      description: "Tells whether the API is running.\n\n**Returns**\n- `{ \"message\": \"OK\" }` with HTTP 200.\n\n**Notes**\n- Meant for liveness and load balancer checks.\n- Does not check the database, Message Broker or SSI Hub.\n\n**Access**\n\n- Public: no login token or API key needed."
+      description: "Tells whether the API is running.\n\n**Notes**\n- Meant for liveness and load balancer checks.\n- Does not check the database, Message Broker or SSI Hub.\n\n**Returns**\n- `{ \"message\": \"OK\" }` with HTTP 200.\n\n**Access**\n\n- Public: no login token or API key needed."
       operationId: "HealthController_check"
       parameters: []
       responses:
@@ -2357,7 +2357,7 @@ paths:
         mtls: false
   /api/v2/clients:
     get:
-      description: "Lists the client ids of this gateway.\n\n**Returns**\n- A list of client ids. Each has when it was created and last used.\n\n**Notes**\n- Client ids are added when messages are fetched, or a WebSocket connects, with a `clientId`.\n- The Message Broker limits how many a gateway can have (`MESSAGING:MAXIMUM_NUMBER_OF_CLIENTS_REACHED`).\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
+      description: "Lists the client ids of this gateway.\n\n**Notes**\n- Client ids are added when messages are fetched, or a WebSocket connects, with a `clientId`.\n- The Message Broker limits how many a gateway can have (`MESSAGING:MAXIMUM_NUMBER_OF_CLIENTS_REACHED`).\n\n**Returns**\n- A list of client ids. Each has when it was created and last used.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
       operationId: "ClientController_getAll"
       parameters: []
       responses:
@@ -2395,7 +2395,7 @@ paths:
           - "messaging"
         mtls: false
     delete:
-      description: "Deletes several client ids.\n\n**Send**\n- `clientsIds`: the client ids to delete, as a JSON body on this `DELETE` request.\n\n**Notes**\n- Unknown ids are ignored.\n- A deleted id comes back when it is used again.\n- Unused ids are deleted after `CLIENT_EXPIRATION_DAYS` days (default 30).\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
+      description: "Deletes several client ids.\n\n**Notes**\n- Unknown ids are ignored.\n- A deleted id comes back when it is used again.\n- Deleting unused ids frees room under the Message Broker limit on client ids.\n- Unused ids are deleted after `CLIENT_EXPIRATION_DAYS` days (default 30).\n\n**Send**\n- `clientsIds`: the client ids to delete, as a JSON body on this `DELETE` request.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
       operationId: "ClientController_deleteAll"
       parameters: []
       requestBody:
@@ -2439,7 +2439,7 @@ paths:
         mtls: false
   /api/v2/clients/{clientId}:
     delete:
-      description: "Deletes one client id.\n\n**Notes**\n- An unknown id is ignored.\n- A deleted id comes back when it is used again.\n- Unused ids are deleted after `CLIENT_EXPIRATION_DAYS` days (default 30).\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
+      description: "Deletes one client id.\n\n**Notes**\n- An unknown id is ignored.\n- A deleted id comes back when it is used again.\n- Deleting unused ids frees room under the Message Broker limit on client ids.\n- Unused ids are deleted after `CLIENT_EXPIRATION_DAYS` days (default 30).\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
       operationId: "ClientController_delete"
       parameters:
         - name: "clientId"
@@ -2485,7 +2485,7 @@ paths:
         mtls: false
   /api/v2/contacts:
     post:
-      description: "Saves a DID with a friendly name (alias).\n\n**Send**\n- `did` and `alias` (3 to 255 characters, unique).\n\n**Notes**\n- An existing contact with the same DID gets the new alias.\n- The DID itself is not checked.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
+      description: "Saves a DID with a friendly name (alias).\n\n**Notes**\n- An existing contact with the same DID gets the new alias.\n- The DID itself is not checked.\n\n**Send**\n- `did` and `alias` (3 to 255 characters, unique).\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
       operationId: "AddressBookController_storeContact"
       parameters: []
       requestBody:
@@ -2605,7 +2605,7 @@ paths:
           - "superadmin"
         mtls: false
     put:
-      description: "Changes the alias of a contact.\n\n**Send**\n- `alias`: 3 to 255 characters, unique.\n\n**Notes**\n- For an unknown DID nothing changes, and the call still returns `204`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
+      description: "Changes the alias of a contact.\n\n**Notes**\n- For an unknown DID nothing changes, and the call still returns `204`.\n\n**Send**\n- `alias`: 3 to 255 characters, unique.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
       operationId: "AddressBookController_updateContact"
       parameters:
         - name: "did"
@@ -2655,7 +2655,7 @@ paths:
           - "superadmin"
         mtls: false
     get:
-      description: "Gets one contact.\n\n**Returns**\n- The DID and its alias.\n\n**Notes**\n- An unknown DID returns `400 CONTACT::NOT_FOUND`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
+      description: "Gets one contact.\n\n**Notes**\n- An unknown DID returns `400 CONTACT::NOT_FOUND`.\n\n**Returns**\n- The DID and its alias.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
       operationId: "AddressBookController_get"
       parameters:
         - name: "did"
@@ -2706,7 +2706,7 @@ paths:
         mtls: false
   /api/v2/login/config:
     get:
-      description: "Tells whether user login is enabled.\n\n**Returns**\n- `authEnabled`: set with `USER_AUTH_ENABLED` (default `false`).\n\n**Notes**\n- `true`: protected endpoints need a login token or an API key.\n- `false`: no credentials are needed, and login is not available.\n\n**Access**\n\n- Public: no login token or API key needed."
+      description: "Tells whether user login is enabled.\n\n**Notes**\n- `true`: protected endpoints need a login token or an API key.\n- `false`: no credentials are needed, and login is not available.\n\n**Returns**\n- `authEnabled`: set with `USER_AUTH_ENABLED` (default `false`).\n\n**Access**\n\n- Public: no login token or API key needed."
       operationId: "LoginController_isAuthEnabled"
       parameters: []
       responses:
@@ -2732,7 +2732,7 @@ paths:
         mtls: false
   /api/v2/login/refresh-token:
     post:
-      description: "Gets new tokens without sending the password again.\n\n**Send**\n- `refreshToken`: from an earlier login or refresh.\n\n**Returns**\n- A new access token (valid 1 hour) and refresh token (valid 20 hours).\n\n**Notes**\n- Call it before the access token expires.\n- Only when `USER_AUTH_ENABLED=true`.\n\n**Access**\n\n- Public: no login token or API key needed."
+      description: "Gets new tokens without sending the password again.\n\n**Notes**\n- Call it before the access token expires.\n- Only when `USER_AUTH_ENABLED=true`.\n\n**Send**\n- `refreshToken`: from an earlier login or refresh.\n\n**Returns**\n- A new access token (valid 1 hour) and refresh token (valid 20 hours).\n\n**Access**\n\n- Public: no login token or API key needed."
       operationId: "LoginController_refreshToken"
       parameters: []
       requestBody:
@@ -2770,7 +2770,7 @@ paths:
         mtls: false
   /api/v2/login:
     post:
-      description: "Logs in with a username and password.\n\n**Send**\n- `username` and `password`.\n\n**Returns**\n- `accessToken` (valid 1 hour), `refreshToken` (valid 20 hours), `role` and `username`.\n\n**Notes**\n- Send the access token as `Authorization: Bearer <accessToken>`.\n- To log out, discard the tokens.\n- Only when `USER_AUTH_ENABLED=true`.\n\n**Access**\n\n- Public: no login token or API key needed."
+      description: "Logs in with a username and password.\n\n**Notes**\n- Send the access token as `Authorization: Bearer <accessToken>`.\n- To log out, discard the tokens.\n- Only when `USER_AUTH_ENABLED=true`.\n\n**Send**\n- `username` and `password`.\n\n**Returns**\n- `accessToken` (valid 1 hour), `refreshToken` (valid 20 hours), `role` and `username`.\n\n**Access**\n\n- Public: no login token or API key needed."
       operationId: "LoginController_login"
       parameters: []
       requestBody:
@@ -2866,7 +2866,7 @@ paths:
         mtls: false
   /api/v2/user-api-key/users:
     post:
-      description: "Creates a user account.\n\n**Send**\n- `username`: 4 to 64 characters, not taken yet.\n- `password`: 4 to 128 characters.\n- `role`: `admin` or `messaging`.\n\n**Notes**\n- The account can log in straight away.\n- The role cannot be changed later.\n- Other gateway instances that share the accounts see it after they restart.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
+      description: "Creates a user account.\n\n**Notes**\n- The account can log in straight away.\n- The role cannot be changed later.\n- Other gateway instances that share the accounts see it after they restart.\n\n**Send**\n- `username`: 4 to 64 characters, not taken yet.\n- `password`: 4 to 128 characters.\n- `role`: `admin` or `messaging`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
       operationId: "UserApiKeyController_setUserPassword"
       parameters: []
       requestBody:
@@ -2925,7 +2925,7 @@ paths:
           - "superadmin"
         mtls: false
     put:
-      description: "Changes the password of a user account.\n\n**Send**\n- `username`, and the new `password` (4 to 128 characters).\n\n**Notes**\n- The role does not change.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
+      description: "Changes the password of a user account.\n\n**Notes**\n- The role does not change.\n\n**Send**\n- `username`, and the new `password` (4 to 128 characters).\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
       operationId: "UserApiKeyController_updateUserPassword"
       parameters: []
       requestBody:
@@ -2982,7 +2982,7 @@ paths:
           - "superadmin"
         mtls: false
     get:
-      description: "Lists all user accounts.\n\n**Returns**\n- A list of accounts. Each has `username`, `password` and `role`. Treat it as sensitive.\n\n**Notes**\n- Changes made through another gateway instance appear after this instance restarts.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
+      description: "Lists all user accounts.\n\n**Notes**\n- Changes made through another gateway instance appear after this instance restarts.\n\n**Returns**\n- A list of accounts. Each has `username`, `password` and `role`. Treat it as sensitive.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
       operationId: "UserApiKeyController_getAllUsers"
       parameters: []
       responses:
@@ -3059,7 +3059,7 @@ paths:
         mtls: false
   /api/v2/user-api-key/api-keys:
     post:
-      description: "Creates an API key.\n\n**Send**\n- `name`: a label, not used by another key.\n- `daysValid`: optional, default 30.\n- `role`: `admin`, `superadmin` or `messaging` (default `messaging`).\n\n**Returns**\n- The key in `apiKey`, with `name`, `expiresAt` and `role`.\n\n**Notes**\n- Send the key in the `x-api-key` header.\n- An expired key stops working but stays listed until deleted.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
+      description: "Creates an API key.\n\n**Notes**\n- Send the key in the `x-api-key` header.\n- The key works from the next request.\n- An expired key stops working but stays listed until deleted.\n\n**Send**\n- `name`: a label, not used by another key.\n- `daysValid`: optional, default 30.\n- `role`: `admin`, `superadmin` or `messaging` (default `messaging`).\n\n**Returns**\n- The key in `apiKey`, with `name`, `expiresAt` and `role`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
       operationId: "UserApiKeyController_createApiKey"
       parameters: []
       requestBody:
@@ -3202,7 +3202,7 @@ paths:
           - "superadmin"
         mtls: false
     put:
-      description: "Changes the name, validity or role of an API key. The key itself stays the same.\n\n**Send**\n- `name`: the current name to keep it, or a new name not used by another key.\n- `daysValid`: the key works this many days from now. Also renews an expired key.\n- `role`: optional; omit it to keep the current role.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
+      description: "Changes the name, validity or role of an API key. The key itself stays the same.\n\n**Notes**\n- Changes apply from the next request made with the key.\n- After a rename, the old name can be used by another key.\n\n**Send**\n- `name`: the current name to keep it, or a new name not used by another key.\n- `daysValid`: the key works this many days from now. Also renews an expired key.\n- `role`: optional; omit it to keep the current role.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
       operationId: "UserApiKeyController_updateApiKey"
       parameters:
         - name: "apiKey"
@@ -3271,7 +3271,7 @@ paths:
           - "superadmin"
         mtls: false
     delete:
-      description: "Deletes an API key.\n\n**Notes**\n- Always returns `200`, also for an unknown key.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
+      description: "Deletes an API key.\n\n**Notes**\n- The key stops working from the next request.\n- Always returns `200`, also for an unknown key.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`."
       operationId: "UserApiKeyController_deleteApiKey"
       parameters:
         - name: "apiKey"
@@ -3353,7 +3353,7 @@ paths:
         mtls: false
   /api/v2/ssi-hub/roles:
     get:
-      description: "Lists the role requests of the gateway DID in SSI Hub.\n\n**Returns**\n- A list of role requests. Each has its `id`, role, `status` (pending, approved or rejected) and expiry.\n\n**Notes**\n- Use the `id` to withdraw a pending request.\n- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
+      description: "Lists the role requests of the gateway DID in SSI Hub.\n\n**Notes**\n- Use the `id` to withdraw a pending request.\n- An expired role still has `status` approved; check `expirationStatus` to see whether it is still valid.\n- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.\n\n**Returns**\n- A list of role requests. Each has its `id`, role, `status` (pending, approved or rejected) and expiry.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
       operationId: "RolesController_getMyRoles"
       parameters: []
       responses:
@@ -3392,7 +3392,7 @@ paths:
         mtls: false
   /api/v2/ssi-hub/apps:
     get:
-      description: "Searches SSI Hub for applications and organisations.\n\n**Send**\n- `searchKey`: 3 to 247 characters, matched against names and namespaces.\n\n**Returns**\n- A list of matching applications and organisations. Each has its `namespace`.\n\n**Notes**\n- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
+      description: "Searches SSI Hub for applications and organisations.\n\n**Notes**\n- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.\n\n**Send**\n- `searchKey`: 3 to 247 characters, matched against names and namespaces.\n\n**Returns**\n- A list of matching applications and organisations. Each has its `namespace`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
       operationId: "RolesController_getApps"
       parameters:
         - name: "searchKey"
@@ -3402,7 +3402,7 @@ paths:
           schema:
             minLength: 3
             maxLength: 247
-            example: "ddhub"
+            example: "ewds"
             type: "string"
       responses:
         200:
@@ -3446,7 +3446,7 @@ paths:
         mtls: false
   /api/v2/ssi-hub/apps/{namespace}/roles:
     get:
-      description: "Lists the roles defined under an application or organisation.\n\n**Send**\n- `namespace`: namespace of the application or organisation.\n\n**Returns**\n- A list of roles. Each has its `namespace` and the `requestorFields` to fill in when requesting it.\n\n**Notes**\n- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
+      description: "Lists the roles defined under an application or organisation.\n\n**Notes**\n- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.\n\n**Send**\n- `namespace`: namespace of the application or organisation.\n\n**Returns**\n- A list of roles. Each has its `namespace` and the `requestorFields` to fill in when requesting it.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
       operationId: "RolesController_getAppRoles"
       parameters:
         - name: "namespace"
@@ -3454,7 +3454,7 @@ paths:
           in: "path"
           description: "Namespace of the application or organisation."
           schema:
-            example: "ddhub.apps.energyweb.iam.ewc"
+            example: "ewds.apps.energyweb.iam.ewc"
             type: "string"
       responses:
         200:
@@ -3498,7 +3498,7 @@ paths:
         mtls: false
   /api/v2/ssi-hub/role:
     post:
-      description: "Requests a role for the gateway DID.\n\n**Send**\n- `role`: full role namespace (`<role>.roles.<application namespace>`).\n- `requestorFields`: values for the fields the role asks for. Omit when there are none.\n\n**Notes**\n- An issuer of the role must approve the request.\n- Status: `AWAITING_APPROVAL`, then `APPROVED` or `REJECTED`. Once approved, the gateway publishes the role and it becomes `SYNCED`.\n- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
+      description: "Requests a role for the gateway DID.\n\n**Notes**\n- An issuer of the role must approve the request.\n- Status: `AWAITING_APPROVAL`, then `APPROVED` or `REJECTED`. Once approved, the gateway publishes the role and it becomes `SYNCED`.\n- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.\n\n**Send**\n- `role`: full role namespace (`<role>.roles.<application namespace>`).\n- `requestorFields`: values for the fields the role asks for. Omit when there are none.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
       operationId: "RolesController_requestRole"
       parameters: []
       requestBody:
@@ -3544,7 +3544,7 @@ paths:
         mtls: false
   /api/v2/ssi-hub/role/{id}:
     delete:
-      description: "Withdraws a pending role request.\n\n**Send**\n- `id`: id of the role request.\n\n**Notes**\n- Only pending requests (`AWAITING_APPROVAL`) can be withdrawn; other attempts fail with `500 DHCG::UNKNOWN`.\n- Does not take away a role that was already issued.\n- Needs a configured identity.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
+      description: "Withdraws a pending role request.\n\n**Notes**\n- Only pending requests (`AWAITING_APPROVAL`) can be withdrawn; other attempts fail with `500 DHCG::UNKNOWN`.\n- Does not take away a role that was already issued.\n- Needs a configured identity.\n\n**Send**\n- `id`: id of the role request.\n\n**Access**\n\n- Login token (`Authorization: Bearer`) or API key (`x-api-key`), when `USER_AUTH_ENABLED=true`.\n- Roles: `admin`, `superadmin`, `messaging`."
       operationId: "RolesController_deleteRole"
       parameters:
         - name: "id"
@@ -3640,7 +3640,7 @@ components:
         namespace:
           type: "string"
           description: "Full role namespace: `<role>.roles.<application namespace>`."
-          example: "user.roles.ddhub.apps.energyweb.iam.ewc"
+          example: "user.roles.ewds.apps.energyweb.iam.ewc"
         required:
           type: "boolean"
           description: "Whether the gateway needs this role to work. Only `user.roles.<PARENT_NAMESPACE>` is required; other roles are listed for information."
@@ -3798,7 +3798,7 @@ components:
         namespace:
           type: "string"
           description: "Full role namespace: `<role>.roles.<application namespace>`."
-          example: "user.roles.ddhub.apps.energyweb.iam.ewc"
+          example: "user.roles.ewds.apps.energyweb.iam.ewc"
         status:
           type: "string"
           enum:
@@ -3882,7 +3882,7 @@ components:
         owner:
           type: "string"
           description: "Topic owner: the application namespace the topic belongs to."
-          example: "ddhub.apps.energyweb.iam.ewc"
+          example: "ewds.apps.energyweb.iam.ewc"
       required:
         - "topicName"
         - "owner"
@@ -3896,7 +3896,7 @@ components:
         owner:
           type: "string"
           description: "Topic owner: the application namespace the topic belongs to. Owner of the topic to reply on."
-          example: "ddhub.apps.energyweb.iam.ewc"
+          example: "ewds.apps.energyweb.iam.ewc"
         responseTopicId:
           type: "string"
           description: "Id of the topic of incoming messages that should be answered on `topicName` / `owner`."
@@ -3918,7 +3918,7 @@ components:
         roles:
           description: "Roles whose holders are allowed on the channel (any of the roles).\n- Lowercase letters, digits and dots, 1 to 255 characters.\n- New holders appear within about a minute.\n- Send `[]` when not used."
           example:
-            - "marketoperator.roles.ddhub.apps.energyweb.iam.ewc"
+            - "marketoperator.roles.ewds.apps.energyweb.iam.ewc"
           type: "array"
           items:
             type: "string"
@@ -3989,7 +3989,7 @@ components:
         owner:
           type: "string"
           description: "Topic owner: the application namespace the topic belongs to."
-          example: "ddhub.apps.energyweb.iam.ewc"
+          example: "ewds.apps.energyweb.iam.ewc"
         topicId:
           type: "string"
           description: "Id of the topic. The same for all its versions."
@@ -4018,7 +4018,7 @@ components:
         topicOwner:
           type: "string"
           description: "Topic owner: the application namespace the topic belongs to. Owner of the topic to reply on."
-          example: "ddhub.apps.energyweb.iam.ewc"
+          example: "ewds.apps.energyweb.iam.ewc"
         topicId:
           type: "string"
           description: "Message broker id of the topic to reply on (`topicName` / `topicOwner`), resolved when the channel was saved."
@@ -4045,7 +4045,7 @@ components:
         roles:
           description: "Roles whose holders are allowed on the channel (any of the roles).\n- Lowercase letters, digits and dots, 1 to 255 characters.\n- New holders appear within about a minute.\n- Send `[]` when not used."
           example:
-            - "marketoperator.roles.ddhub.apps.energyweb.iam.ewc"
+            - "marketoperator.roles.ewds.apps.energyweb.iam.ewc"
           type: "array"
           items:
             type: "string"
@@ -4135,7 +4135,7 @@ components:
           description: "FQCN of the channel."
           example: "ewds.market.operator.pub"
         qualifiedDids:
-          description: "DIDs allowed on the channel: the listed DIDs plus the holders of the listed roles.\n- For `pub` and `upload`, these are the recipients.\n- Updated about once a minute; empty until the gateway identity is set up."
+          description: "DIDs allowed on the channel: the listed DIDs plus the holders of the listed roles.\n- For `pub` and `upload`, these are the recipients.\n- The listed DIDs are always included.\n- Role holders are updated about once a minute, once the gateway identity is set up."
           example:
             - "did:ethr:volta:0x09Df5d33f1242E1b8aA5E0E0F6BfA687E6846993"
             - "did:ethr:volta:0x3Ce3B60427b4Bf0Ce366d9963BeC5ef3CBD06ad5"
@@ -4232,7 +4232,7 @@ components:
           description: "Topic name."
         topicOwner:
           type: "string"
-          example: "ddhub.apps.energyweb.iam.ewc"
+          example: "ewds.apps.energyweb.iam.ewc"
           description: "Application namespace that owns the topic."
         topicVersion:
           type: "string"
@@ -4269,7 +4269,7 @@ components:
           description: "DID of this gateway at the time of sending."
         fqcn:
           type: "string"
-          example: "ddhub.apps.energyweb.channel.operating.envelope"
+          example: "ewds.apps.energyweb.channel.operating.envelope"
           description: "FQCN of the channel the message was sent through."
         relatedMessagesCount:
           type: "number"
@@ -4357,7 +4357,7 @@ components:
         topicOwner:
           type: "string"
           description: "Application namespace that owns the topic."
-          example: "ddhub.apps.energyweb.iam.ewc"
+          example: "ewds.apps.energyweb.iam.ewc"
         topicVersion:
           type: "string"
           description: "Topic version the sender used."
@@ -4502,7 +4502,7 @@ components:
         topicOwner:
           type: "string"
           description: "Application namespace that owns the topic. Empty when the topic is unknown to this gateway."
-          example: "ddhub.apps.energyweb.iam.ewc"
+          example: "ewds.apps.energyweb.iam.ewc"
         topicVersion:
           type: "string"
           description: "Topic version the sender used."
@@ -4622,7 +4622,7 @@ components:
           description: "Name of a `pub` channel (lowercase letters, digits and dots, 1 to 255 characters).\n- Its recipients get the message.\n- Its `payloadEncryption` decides whether the message is encrypted.\n- Its `messageForms` decides whether a copy is kept."
           pattern: "^[a-z0-9.]{1,255}$"
           maxLength: 255
-          example: "ddhub.apps.energyweb.channel.operating.envelope"
+          example: "ewds.apps.energyweb.channel.operating.envelope"
         initiatingMessageId:
           type: "string"
           description: "When replying: the `id` of the received message."
@@ -4641,7 +4641,7 @@ components:
           description: "Exact topic version (semantic version string) to send with. Recipients receive this version and use its schema."
         topicOwner:
           type: "string"
-          example: "ddhub.apps.energyweb.iam.ewc"
+          example: "ewds.apps.energyweb.iam.ewc"
           description: "Application namespace that owns the topic."
         transactionId:
           type: "string"
@@ -4757,7 +4757,7 @@ components:
           description: "Name of an `upload` channel (lowercase letters, digits and dots, 1 to 255 characters).\n- Its recipients get the file.\n- Its `payloadEncryption` decides whether the file is encrypted.\n- Its `messageForms` decides whether a copy is kept."
           pattern: "^[a-z0-9.]{1,255}$"
           maxLength: 255
-          example: "ddhub.apps.energyweb.channel.meter.reads.upload"
+          example: "ewds.apps.energyweb.channel.meter.reads.upload"
         topicName:
           type: "string"
           example: "meterReadsCsv"
@@ -4768,7 +4768,7 @@ components:
           description: "Exact topic version (semantic version string)."
         topicOwner:
           type: "string"
-          example: "ddhub.apps.energyweb.iam.ewc"
+          example: "ewds.apps.energyweb.iam.ewc"
           description: "Application namespace that owns the topic."
         transactionId:
           type: "string"
@@ -4901,7 +4901,7 @@ components:
           type: "string"
           description: "SSI-Hub namespace of the application. Topics are owned by an application namespace (`owner` of a topic), so use this value wherever a topic owner is expected."
           nullable: true
-          example: "ddhub.apps.energyweb.iam.ewc"
+          example: "ewds.apps.energyweb.iam.ewc"
         roles:
           description: "Roles the gateway holds in the application:\n- `user`: uses the application (for example its topics in channels).\n- `topiccreator`: manages the topics of the application."
           example:
@@ -4957,7 +4957,7 @@ components:
         owner:
           type: "string"
           description: "Owner of the topic: the namespace of the application (in the Energy Web SSI-Hub) the topic belongs to."
-          example: "ddhub.apps.energyweb.iam.ewc"
+          example: "ewds.apps.energyweb.iam.ewc"
         tags:
           description: "Labels to group and filter topics. Shared by all versions."
           example:
@@ -5022,7 +5022,7 @@ components:
         owner:
           type: "string"
           description: "Owner of the topic: the namespace of the application (in the Energy Web SSI-Hub) the topic belongs to."
-          example: "ddhub.apps.energyweb.iam.ewc"
+          example: "ewds.apps.energyweb.iam.ewc"
         version:
           type: "string"
           description: "Version of this record (`MAJOR.MINOR.PATCH`)."
@@ -5108,7 +5108,7 @@ components:
         owner:
           type: "string"
           description: "Owner of the topic: the namespace of the application (in the Energy Web SSI-Hub) the topic belongs to."
-          example: "ddhub.apps.energyweb.iam.ewc"
+          example: "ewds.apps.energyweb.iam.ewc"
         tags:
           description: "Labels to group and filter topics. Shared by all versions."
           example:
@@ -5134,7 +5134,7 @@ components:
         owner:
           type: "string"
           description: "Application namespace the count belongs to."
-          example: "ddhub.apps.energyweb.iam.ewc"
+          example: "ewds.apps.energyweb.iam.ewc"
       required:
         - "count"
         - "owner"
@@ -5170,7 +5170,7 @@ components:
         owner:
           type: "string"
           description: "Application namespace that owns the topic. An invalid owner returns `MB::ERROR`."
-          example: "ddhub.apps.energyweb.iam.ewc"
+          example: "ewds.apps.energyweb.iam.ewc"
         tags:
           description: "Labels to group and filter topics, unique. Send `[]` for none."
           example:
@@ -5230,7 +5230,7 @@ components:
         owner:
           type: "string"
           description: "Owner of the topic: the namespace of the application (in the Energy Web SSI-Hub) the topic belongs to."
-          example: "ddhub.apps.energyweb.iam.ewc"
+          example: "ewds.apps.energyweb.iam.ewc"
         tags:
           description: "The tags of the topic now."
           example:
@@ -5345,7 +5345,7 @@ components:
         namespace:
           type: "string"
           description: "Application namespace the gateway enrols under (`PARENT_NAMESPACE`). The required role is `user.roles.<namespace>`."
-          example: "ddhub.apps.energyweb.iam.ewc"
+          example: "ewds.apps.energyweb.iam.ewc"
         version:
           type: "string"
           description: "Version of the gateway. `NOT_DETECTED` when the version is unknown."
@@ -5565,7 +5565,7 @@ components:
           example: "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJjbGFpbURhdGEiOnt9fQ.c2lnbmF0dXJl"
         role:
           type: "string"
-          description: "Short role name: the first segment of the claim type (for `user.roles.ddhub.apps.energyweb.iam.ewc` it is `user`)."
+          description: "Short role name: the first segment of the claim type (for `user.roles.ewds.apps.energyweb.iam.ewc` it is `user`)."
           example: "user"
         requestDate:
           type: "string"
@@ -5575,7 +5575,7 @@ components:
         namespace:
           type: "string"
           description: "Namespace of the application or organisation that defines the role (the claim type without its `<role>.roles.` prefix)."
-          example: "ddhub.apps.energyweb.iam.ewc"
+          example: "ewds.apps.energyweb.iam.ewc"
         status:
           type: "string"
           enum:
@@ -5610,11 +5610,11 @@ components:
         name:
           type: "string"
           description: "Name of the application or organisation node in SSI Hub (usually the first label of its namespace)."
-          example: "ddhub"
+          example: "ewds"
         namespace:
           type: "string"
           description: "Full namespace of the application or organisation."
-          example: "ddhub.apps.energyweb.iam.ewc"
+          example: "ewds.apps.energyweb.iam.ewc"
         appName:
           type: "string"
           description: "Display name from the application definition. Empty string for organisations, which have no application definition."
@@ -5696,12 +5696,12 @@ components:
       properties:
         role:
           type: "string"
-          description: "Short role name (first label of the role namespace), e.g. `user` for `user.roles.ddhub.apps.energyweb.iam.ewc`."
+          description: "Short role name (first label of the role namespace), e.g. `user` for `user.roles.ewds.apps.energyweb.iam.ewc`."
           example: "user"
         namespace:
           type: "string"
           description: "Full role namespace (`<role>.roles.<application namespace>`). Send it as `role` when requesting the role."
-          example: "user.roles.ddhub.apps.energyweb.iam.ewc"
+          example: "user.roles.ewds.apps.energyweb.iam.ewc"
         requestorFields:
           description: "Fields to fill in when requesting this role. Empty when there are none."
           type: "array"
@@ -5732,7 +5732,7 @@ components:
         role:
           type: "string"
           description: "Full role namespace to request: `<role>.roles.<application namespace>`."
-          example: "user.roles.ddhub.apps.energyweb.iam.ewc"
+          example: "user.roles.ewds.apps.energyweb.iam.ewc"
         requestorFields:
           description: "Values for the fields the role definition asks requestors to fill in (`requestorFields`). Omit or send an empty array when the role has none."
           type: "array"

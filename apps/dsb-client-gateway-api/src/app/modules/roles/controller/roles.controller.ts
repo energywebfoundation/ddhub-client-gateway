@@ -41,12 +41,13 @@ import {
       description: [
       'Lists the role requests of the gateway DID in SSI Hub.',
       '',
-      '**Returns**',
-      '- A list of role requests. Each has its `id`, role, `status` (pending, approved or rejected) and expiry.',
-      '',
       '**Notes**',
       '- Use the `id` to withdraw a pending request.',
+      '- An expired role still has `status` approved; check `expirationStatus` to see whether it is still valid.',
       '- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.',
+      '',
+      '**Returns**',
+      '- A list of role requests. Each has its `id`, role, `status` (pending, approved or rejected) and expiry.',
     ].join('\n'),
     })
     @ApiResponse({
@@ -68,14 +69,14 @@ import {
       description: [
       'Searches SSI Hub for applications and organisations.',
       '',
+      '**Notes**',
+      '- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.',
+      '',
       '**Send**',
       '- `searchKey`: 3 to 247 characters, matched against names and namespaces.',
       '',
       '**Returns**',
       '- A list of matching applications and organisations. Each has its `namespace`.',
-      '',
-      '**Notes**',
-      '- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.',
     ].join('\n'),
     })
     @ApiResponse({
@@ -95,14 +96,14 @@ import {
       description: [
       'Lists the roles defined under an application or organisation.',
       '',
+      '**Notes**',
+      '- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.',
+      '',
       '**Send**',
       '- `namespace`: namespace of the application or organisation.',
       '',
       '**Returns**',
       '- A list of roles. Each has its `namespace` and the `requestorFields` to fill in when requesting it.',
-      '',
-      '**Notes**',
-      '- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.',
     ].join('\n'),
     })
     @ApiResponse({
@@ -122,14 +123,14 @@ import {
       description: [
       'Requests a role for the gateway DID.',
       '',
-      '**Send**',
-      '- `role`: full role namespace (`<role>.roles.<application namespace>`).',
-      '- `requestorFields`: values for the fields the role asks for. Omit when there are none.',
-      '',
       '**Notes**',
       '- An issuer of the role must approve the request.',
       '- Status: `AWAITING_APPROVAL`, then `APPROVED` or `REJECTED`. Once approved, the gateway publishes the role and it becomes `SYNCED`.',
       '- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.',
+      '',
+      '**Send**',
+      '- `role`: full role namespace (`<role>.roles.<application namespace>`).',
+      '- `requestorFields`: values for the fields the role asks for. Omit when there are none.',
     ].join('\n'),
     })
     @ApiBody({ type: RequestRoleDto, description: 'Role to request and requestor field values.' })
@@ -149,13 +150,13 @@ import {
       description: [
       'Withdraws a pending role request.',
       '',
-      '**Send**',
-      '- `id`: id of the role request.',
-      '',
       '**Notes**',
       '- Only pending requests (`AWAITING_APPROVAL`) can be withdrawn; other attempts fail with `500 DHCG::UNKNOWN`.',
       '- Does not take away a role that was already issued.',
       '- Needs a configured identity.',
+      '',
+      '**Send**',
+      '- `id`: id of the role request.',
     ].join('\n'),
     })
     @ApiParam({

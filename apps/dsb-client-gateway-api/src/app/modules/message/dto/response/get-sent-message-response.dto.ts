@@ -83,7 +83,7 @@ export class GetSentMessageResponseDto {
   @ApiProperty({
     type: String,
     required: false,
-    example: 'ddhub.apps.energyweb.iam.ewc',
+    example: 'ewds.apps.energyweb.iam.ewc',
     description: 'Application namespace that owns the topic.',
   })
   topicOwner: string;
@@ -157,7 +157,7 @@ export class GetSentMessageResponseDto {
 
   @ApiProperty({
     type: String,
-    example: 'ddhub.apps.energyweb.channel.operating.envelope',
+    example: 'ewds.apps.energyweb.channel.operating.envelope',
     description: 'FQCN of the channel the message was sent through.',
   })
   fqcn: string;

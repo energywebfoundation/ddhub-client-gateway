@@ -39,6 +39,10 @@ export class CertificateController {
     description: [
       'Uploads the certificate the gateway uses to connect securely to the EWDS Message Broker.',
       '',
+      '**Notes**',
+      '- Each upload replaces the previous files; leaving out `caCertificate` removes an earlier one.',
+      '- With the default settings, channels, topics and messaging work only once a certificate is in place.',
+      '',
       '**Send** (form upload)',
       '- `certificate`: PEM file. Required.',
       '- `privateKey`: PEM file without a password. Required.',
@@ -46,11 +50,6 @@ export class CertificateController {
       '',
       '**Returns**',
       '- `201` with an empty body.',
-      '',
-      '**Notes**',
-      '- Each upload replaces the previous files; leaving out `caCertificate` removes an earlier one.',
-      '- With the default settings, channels, topics and messaging work only once a certificate is in place.',
-      '- Files are not checked on upload: a wrong file shows up later as `mtlsIsValid: false` in the gateway status.',
     ].join('\n'),
   })
   @ApiBody({

@@ -7,7 +7,7 @@ export class GetApplicationsByNamespaceDto {
   @ApiProperty({
     description:
       'Full SSI-Hub namespace of the application, matched exactly (case sensitive, no wildcard or prefix matching).',
-    example: 'ddhub.apps.energyweb.iam.ewc',
+    example: 'ewds.apps.energyweb.iam.ewc',
     type: String,
   })
   public namespace: string;

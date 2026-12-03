@@ -82,7 +82,7 @@ export class ApplicationDTO implements ApplicationEntity {
       'SSI-Hub namespace of the application. Topics are owned by an application namespace (`owner` of a topic), so use this value wherever a topic owner is expected.',
     type: String,
     nullable: true,
-    example: 'ddhub.apps.energyweb.iam.ewc',
+    example: 'ewds.apps.energyweb.iam.ewc',
   })
   public namespace?: string;
 

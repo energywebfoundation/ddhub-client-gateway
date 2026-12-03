@@ -51,7 +51,7 @@ export class GetReceivedMessageResponseDto {
   @ApiProperty({
     description: 'Application namespace that owns the topic.',
     type: String,
-    example: 'ddhub.apps.energyweb.iam.ewc',
+    example: 'ewds.apps.energyweb.iam.ewc',
   })
   topicOwner: string;
 

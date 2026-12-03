@@ -21,13 +21,13 @@ export class CronController {
     description: [
       'Shows the latest result of each background job.',
       '',
-      '**Returns**',
-      '- A list of jobs that ran. Each has its result (`SUCCESS` or `FAILED`) and when it ran.',
-      '',
       '**Notes**',
       '- Disabled jobs, and jobs that never ran, are not listed.',
       '- Cleared when the identity changes.',
       '- For failures, check the gateway logs.',
+      '',
+      '**Returns**',
+      '- A list of jobs that ran. Each has its result (`SUCCESS` or `FAILED`) and when it ran.',
     ].join('\n'),
   })
   @ApiResponse({

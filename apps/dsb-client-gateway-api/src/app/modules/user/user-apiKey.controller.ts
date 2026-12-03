@@ -64,15 +64,15 @@ export class UserApiKeyController {
     description: [
       'Creates a user account.',
       '',
-      '**Send**',
-      '- `username`: 4 to 64 characters, not taken yet.',
-      '- `password`: 4 to 128 characters.',
-      '- `role`: `admin` or `messaging`.',
-      '',
       '**Notes**',
       '- The account can log in straight away.',
       '- The role cannot be changed later.',
       '- Other gateway instances that share the accounts see it after they restart.',
+      '',
+      '**Send**',
+      '- `username`: 4 to 64 characters, not taken yet.',
+      '- `password`: 4 to 128 characters.',
+      '- `role`: `admin` or `messaging`.',
     ].join('\n'),
   })
   @ApiBody({
@@ -142,11 +142,11 @@ export class UserApiKeyController {
     description: [
       'Changes the password of a user account.',
       '',
-      '**Send**',
-      '- `username`, and the new `password` (4 to 128 characters).',
-      '',
       '**Notes**',
       '- The role does not change.',
+      '',
+      '**Send**',
+      '- `username`, and the new `password` (4 to 128 characters).',
     ].join('\n'),
   })
   @ApiBody({
@@ -218,11 +218,11 @@ export class UserApiKeyController {
     description: [
       'Lists all user accounts.',
       '',
-      '**Returns**',
-      '- A list of accounts. Each has `username`, `password` and `role`. Treat it as sensitive.',
-      '',
       '**Notes**',
       '- Changes made through another gateway instance appear after this instance restarts.',
+      '',
+      '**Returns**',
+      '- A list of accounts. Each has `username`, `password` and `role`. Treat it as sensitive.',
     ].join('\n'),
   })
   @ApiResponse({ status: 200, type: [UserDetailsDto], description: 'All user accounts. Empty array when there are none.' })
@@ -237,6 +237,11 @@ export class UserApiKeyController {
     description: [
       'Creates an API key.',
       '',
+      '**Notes**',
+      '- Send the key in the `x-api-key` header.',
+      '- The key works from the next request.',
+      '- An expired key stops working but stays listed until deleted.',
+      '',
       '**Send**',
       '- `name`: a label, not used by another key.',
       '- `daysValid`: optional, default 30.',
@@ -244,10 +249,6 @@ export class UserApiKeyController {
       '',
       '**Returns**',
       '- The key in `apiKey`, with `name`, `expiresAt` and `role`.',
-      '',
-      '**Notes**',
-      '- Send the key in the `x-api-key` header.',
-      '- An expired key stops working but stays listed until deleted.',
     ].join('\n'),
   })
   @ApiBody({
@@ -362,6 +363,10 @@ export class UserApiKeyController {
     description: [
       'Changes the name, validity or role of an API key. The key itself stays the same.',
       '',
+      '**Notes**',
+      '- Changes apply from the next request made with the key.',
+      '- After a rename, the old name can be used by another key.',
+      '',
       '**Send**',
       '- `name`: the current name to keep it, or a new name not used by another key.',
       '- `daysValid`: the key works this many days from now. Also renews an expired key.',
@@ -399,6 +404,7 @@ export class UserApiKeyController {
       'Deletes an API key.',
       '',
       '**Notes**',
+      '- The key stops working from the next request.',
       '- Always returns `200`, also for an unknown key.',
     ].join('\n'),
   })

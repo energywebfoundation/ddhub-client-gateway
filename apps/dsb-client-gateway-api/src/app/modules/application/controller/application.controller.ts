@@ -35,16 +35,16 @@ export class ApplicationsController {
     description: [
       'Lists the applications in which the gateway holds a role.',
       '',
+      '**Notes**',
+      '- Updated about once a minute.',
+      '- Empty until the identity is set up and its roles are accepted.',
+      '- An application in which the gateway lost its role can still be listed.',
+      '',
       '**Send**',
       '- `roleName`: `user` or `topiccreator`.',
       '',
       '**Returns**',
       '- A list of matching applications. Each has its namespace, details and topic count.',
-      '',
-      '**Notes**',
-      '- Updated about once a minute.',
-      '- Empty until the identity is set up and its roles are accepted.',
-      '- An application in which the gateway lost its role can still be listed.',
     ].join('\n'),
   })
   @ApiResponse({
@@ -68,11 +68,11 @@ export class ApplicationsController {
     description: [
       'Gets an application by its namespace.',
       '',
-      '**Returns**',
-      '- A list with the application, or an empty list when it is unknown.',
-      '',
       '**Notes**',
       '- Covers the applications in which the gateway holds a role, updated about once a minute.',
+      '',
+      '**Returns**',
+      '- A list with the application, or an empty list when it is unknown.',
     ].join('\n'),
   })
   @ApiResponse({

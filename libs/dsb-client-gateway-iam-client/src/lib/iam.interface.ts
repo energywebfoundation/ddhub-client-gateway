@@ -75,7 +75,7 @@ export class RequesterClaimDTO {
 
   @ApiProperty({
     description:
-      'Short role name: the first segment of the claim type (for `user.roles.ddhub.apps.energyweb.iam.ewc` it is `user`).',
+      'Short role name: the first segment of the claim type (for `user.roles.ewds.apps.energyweb.iam.ewc` it is `user`).',
     example: 'user',
   })
   role: string;
@@ -90,7 +90,7 @@ export class RequesterClaimDTO {
   @ApiProperty({
     description:
       'Namespace of the application or organisation that defines the role (the claim type without its `<role>.roles.` prefix).',
-    example: 'ddhub.apps.energyweb.iam.ewc',
+    example: 'ewds.apps.energyweb.iam.ewc',
   })
   namespace: string;
 
@@ -133,13 +133,13 @@ export class SearchAppDTO {
   @ApiProperty({
     description:
       'Name of the application or organisation node in SSI Hub (usually the first label of its namespace).',
-    example: 'ddhub',
+    example: 'ewds',
   })
   name: string;
 
   @ApiProperty({
     description: 'Full namespace of the application or organisation.',
-    example: 'ddhub.apps.energyweb.iam.ewc',
+    example: 'ewds.apps.energyweb.iam.ewc',
   })
   namespace: string;
 
@@ -251,14 +251,14 @@ export class FieldDefinitionDTO implements IFieldDefinition {
 export class ApplicationRoleDTO {
   @ApiProperty({
     description:
-      'Short role name (first label of the role namespace), e.g. `user` for `user.roles.ddhub.apps.energyweb.iam.ewc`.',
+      'Short role name (first label of the role namespace), e.g. `user` for `user.roles.ewds.apps.energyweb.iam.ewc`.',
     example: 'user',
   })
   role: string;
 
   @ApiProperty({
     description: 'Full role namespace (`<role>.roles.<application namespace>`). Send it as `role` when requesting the role.',
-    example: 'user.roles.ddhub.apps.energyweb.iam.ewc',
+    example: 'user.roles.ewds.apps.energyweb.iam.ewc',
   })
   namespace: string;
 

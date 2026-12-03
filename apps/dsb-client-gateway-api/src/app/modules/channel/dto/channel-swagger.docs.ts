@@ -82,14 +82,14 @@ export const TOPIC_NAME_DESCRIPTION = 'Topic name, exactly as registered on the 
 export const TOPIC_NAME_EXAMPLE = 'operatorEnvelope';
 export const TOPIC_OWNER_DESCRIPTION =
   'Topic owner: the application namespace the topic belongs to.';
-export const TOPIC_OWNER_EXAMPLE = 'ddhub.apps.energyweb.iam.ewc';
+export const TOPIC_OWNER_EXAMPLE = 'ewds.apps.energyweb.iam.ewc';
 export const TOPIC_ID_EXAMPLE = '622fed6e4258501225095045';
 export const RESPONSE_TOPIC_ID_DESCRIPTION =
   'Id of the topic of incoming messages that should be answered on `topicName` / `owner`.';
 
 export const DID_EXAMPLE = 'did:ethr:volta:0x09Df5d33f1242E1b8aA5E0E0F6BfA687E6846993';
 export const DID_EXAMPLE_2 = 'did:ethr:volta:0x3Ce3B60427b4Bf0Ce366d9963BeC5ef3CBD06ad5';
-export const ROLE_EXAMPLE = 'marketoperator.roles.ddhub.apps.energyweb.iam.ewc';
+export const ROLE_EXAMPLE = 'marketoperator.roles.ewds.apps.energyweb.iam.ewc';
 
 export const QUALIFIED_DIDS_DESCRIPTION = [
   'DIDs allowed on the channel: the listed DIDs plus the holders of the listed roles.',

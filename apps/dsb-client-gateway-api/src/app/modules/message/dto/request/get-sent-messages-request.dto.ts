@@ -32,7 +32,7 @@ export class GetSentMessagesRequestDto {
   @ApiProperty({
     type: String,
     required: false,
-    example: 'ddhub.apps.energyweb.channel.operating.envelope',
+    example: 'ewds.apps.energyweb.channel.operating.envelope',
     description: 'Only messages sent on this channel. Ignored with a reply filter.',
   })
   public fqcn: string;
@@ -103,7 +103,7 @@ export class GetSentMessagesRequestDto {
   @ApiProperty({
     type: String,
     required: false,
-    example: 'ddhub.apps.energyweb.iam.ewc',
+    example: 'ewds.apps.energyweb.iam.ewc',
     description:
       'Exact match filter on the application namespace that owns the topic.',
   })
