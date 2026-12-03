@@ -1,15 +1,7 @@
-import {
-  forwardRef,
-  Inject,
-  Injectable,
-  Logger,
-  OnModuleInit,
-} from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { IamService } from '@dsb-client-gateway/dsb-client-gateway-iam-client';
 import { SecretsEngineService } from '@dsb-client-gateway/dsb-client-gateway-secrets-engine';
 import { Span } from 'nestjs-otel';
-import { IdentityService } from './identity.service';
-import { EnrolmentService } from '@dsb-client-gateway/ddhub-client-gateway-enrolment';
 
 @Injectable()
 export class IamInitService implements OnModuleInit {
@@ -17,10 +9,7 @@ export class IamInitService implements OnModuleInit {
 
   constructor(
     protected readonly iamService: IamService,
-    protected readonly secretsEngine: SecretsEngineService,
-    @Inject(forwardRef(() => EnrolmentService))
-    protected readonly enrolmentService: EnrolmentService,
-    protected readonly identityService: IdentityService
+    protected readonly secretsEngine: SecretsEngineService
   ) {}
 
   @Span('iam_initializer')
@@ -28,8 +17,9 @@ export class IamInitService implements OnModuleInit {
     const privateKey = await this.secretsEngine.getPrivateKey();
 
     if (!privateKey) {
-      await this.enrolmentService.deleteEnrolment();
-      await this.identityService.removeIdentity();
+      this.logger.warn(
+        'No private key available from secrets engine, skipping IAM initialization'
+      );
 
       return;
     }

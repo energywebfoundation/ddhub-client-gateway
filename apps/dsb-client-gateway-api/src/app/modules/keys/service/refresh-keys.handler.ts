@@ -6,7 +6,7 @@ import { RefreshKeysCommand } from '@dsb-client-gateway/ddhub-client-gateway-enc
 export class RefreshKeysHandler implements ICommandHandler<RefreshKeysCommand> {
   constructor(protected readonly keysService: KeysService) {}
 
-  public async execute(): Promise<void> {
-    await this.keysService.generateKeys(true);
+  public async execute({ overwrite }: RefreshKeysCommand): Promise<void> {
+    await this.keysService.generateKeys(overwrite ?? true);
   }
 }
