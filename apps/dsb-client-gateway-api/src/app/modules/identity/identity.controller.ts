@@ -99,6 +99,7 @@ export class IdentityController {
       '**Notes**',
       '- The address of the key must hold funds: setting up the identity costs a small transaction fee.',
       '- A different key deletes all data of the previous identity (channels, topics, applications, contacts, clients, messages, downloaded files, association keys).',
+      '- Sending the current key again keeps everything, with or without `0x`.',
       '- Without `privateKey` a new, unfunded key is generated, so the request fails.',
       '- Can take a while: it waits for the blockchain and SSI Hub.',
       '- The gateway then requests its role automatically.',
