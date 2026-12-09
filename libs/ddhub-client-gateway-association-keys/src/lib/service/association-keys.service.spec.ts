@@ -117,6 +117,85 @@ describe('AssociationKeysService', () => {
     expect(associationKeysService).toBeDefined();
   });
 
+  describe('initExternalChannels()', () => {
+    const buildKey = (associationKey: string) =>
+      ({
+        associationKey,
+        isSent: false,
+        validTo: new Date(),
+      } as AssociationKeyEntity);
+
+    const success = { status: [{ status: 'Success' }] };
+    const rejected = { status: [{ status: 'Fail', message: 'Rejected' }] };
+
+    let currentKey: AssociationKeyEntity;
+    let nextKey: AssociationKeyEntity;
+
+    beforeEach(() => {
+      currentKey = buildKey('current-key');
+      nextKey = buildKey('next-key');
+
+      jest
+        .spyOn(associationKeysService, 'getCurrentKey')
+        .mockResolvedValue(currentKey);
+      jest
+        .spyOn(associationKeysService, 'getForDate')
+        .mockResolvedValue(nextKey);
+
+      mockAssociationKeysWrapperRepository.repository.save.mockResolvedValue(
+        undefined
+      );
+    });
+
+    it('should succeed when both keys are registered', async () => {
+      mockDdhubLoginService.initExtChannel.mockResolvedValue(success);
+
+      await expect(
+        associationKeysService.initExternalChannels()
+      ).resolves.toBeUndefined();
+
+      expect(currentKey.isSent).toBe(true);
+      expect(nextKey.isSent).toBe(true);
+    });
+
+    it('should treat a key the Message Broker already knows as registered', async () => {
+      mockDdhubLoginService.initExtChannel.mockResolvedValue({
+        status: [{ status: 'Fail', message: 'Record exists' }],
+      });
+
+      await expect(
+        associationKeysService.initExternalChannels()
+      ).resolves.toBeUndefined();
+    });
+
+    it('should fail and name the keys that were rejected', async () => {
+      mockDdhubLoginService.initExtChannel
+        .mockResolvedValueOnce(success)
+        .mockResolvedValueOnce(rejected);
+
+      await expect(
+        associationKeysService.initExternalChannels()
+      ).rejects.toMatchObject({
+        code: 'BIP39::ASSOCIATION_KEY_NOT_REGISTERED',
+        additionalDetails: { associationKeys: ['next-key'] },
+      });
+
+      expect(currentKey.isSent).toBe(true);
+      expect(nextKey.isSent).toBe(false);
+    });
+
+    it('should fail when the Message Broker cannot be reached', async () => {
+      mockDdhubLoginService.initExtChannel.mockResolvedValue(false);
+
+      await expect(
+        associationKeysService.initExternalChannels()
+      ).rejects.toMatchObject({
+        code: 'BIP39::ASSOCIATION_KEY_NOT_REGISTERED',
+        additionalDetails: { associationKeys: ['current-key', 'next-key'] },
+      });
+    });
+  });
+
   describe('getCurrentKey()', () => {
     describe('should generate both keys', () => {
       const mockDate = moment(

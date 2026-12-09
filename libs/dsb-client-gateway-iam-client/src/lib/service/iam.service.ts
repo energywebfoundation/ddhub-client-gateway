@@ -1,3 +1,4 @@
+import { RoleAlreadyRequestedException } from '../exception/role-already-requested.exception';
 import { Injectable, Logger } from '@nestjs/common';
 import {
   CacheClient,
@@ -281,6 +282,8 @@ export class IamService {
 
   @Span('iam_requestClaim')
   public async requestClaim(claim: string, requestorFields: RequestorFieldDTO[] = []): Promise<void> {
+    await this.assertNoActiveClaim(claim);
+
     const claimObject = {
       claim: {
         claimType: claim,
@@ -296,6 +299,37 @@ export class IamService {
     this.logger.log(`Requesting claim ${claimObject.claim.claimType}`);
 
     await this.claimsService.createClaimRequest(claimObject);
+  }
+
+  /**
+   * A role can be requested again only when the earlier request was rejected
+   * or has expired; a pending or valid approved request is reported instead.
+   */
+  protected async assertNoActiveClaim(claimType: string): Promise<void> {
+    const did: string | null = this.getDIDAddress();
+
+    if (!did) {
+      return;
+    }
+
+    const claims = await this.cacheClient.getClaimsByRequester(did);
+
+    const activeClaim = claims.find(
+      (claim) =>
+        claim.claimType === claimType &&
+        !claim.isRejected &&
+        !(
+          claim.expirationTimestamp &&
+          +claim.expirationTimestamp < Date.now()
+        )
+    );
+
+    if (activeClaim) {
+      throw new RoleAlreadyRequestedException(
+        claimType,
+        activeClaim.isAccepted ? 'approved' : 'pending'
+      );
+    }
   }
 
   @Span('iam_getDid')

@@ -73,16 +73,34 @@ export class SecretsCacheProxyService extends SecretsEngineService {
     }
   }
 
+  /**
+   * Reads the account from the secrets engine on every call, so that a user
+   * deleted or a password changed through another instance takes effect here
+   * straight away. The local cache is only refreshed with the result.
+   */
   public async getUserAuthDetails(username: string): Promise<UserDetails> {
-    if (this.cachedObjects.users[username]) {
-      return {
-        role: this.cachedObjects.users[username].role,
-        password: this.cachedObjects.users[username].password,
-        username: username,
-      };
+    let details: UserDetails | null = null;
+
+    try {
+      details = await this.secretsEngineService.getUserAuthDetails(username);
+    } catch (e) {
+      this.logger.warn(`failed to read user ${username}: ${e?.message}`);
     }
 
-    return null;
+    if (!details || !details.password) {
+      return null;
+    }
+
+    this.cachedObjects.users[username] = {
+      password: details.password,
+      role: details.role,
+    };
+
+    return {
+      role: details.role,
+      password: details.password,
+      username,
+    };
   }
 
   public async refreshMnemonic(): Promise<void> {

@@ -1,3 +1,4 @@
+import { MoreThanOrEqual } from 'typeorm';
 import { Injectable, Logger } from '@nestjs/common';
 import { ChannelTopic } from '../entity/channel.entity';
 import {
@@ -79,12 +80,16 @@ export class ChannelService {
       return this.sentMessagesRepositoryWrapper.repository.count({
         where: {
           fqcn,
+          // Messages kept from an earlier channel with the same FQCN are not counted.
+          createdDate: MoreThanOrEqual(channel.createdDate),
         },
       });
     } else {
       return this.receivedMessagesRepositoryWrapper.repository.count({
         where: {
           fqcn,
+          // Messages kept from an earlier channel with the same FQCN are not counted.
+          createdDate: MoreThanOrEqual(channel.createdDate),
         },
       });
     }
@@ -138,6 +143,9 @@ export class ChannelService {
         payload.conditions.responseTopics,
         responseTopicsWithIds
       );
+
+      // Replies are always messages, so response topics must be message topics.
+      await this.validateTopics(responseTopicsWithIds, ChannelType.PUB);
     }
 
     await this.validateTopics(topicsWithIds, payload.type);
@@ -308,6 +316,9 @@ export class ChannelService {
         dto.conditions.responseTopics,
         responseTopicsWithIds
       );
+
+      // Replies are always messages, so response topics must be message topics.
+      await this.validateTopics(responseTopicsWithIds, ChannelType.PUB);
     }
 
     await this.validateTopics(topicsWithIds, channel.type);

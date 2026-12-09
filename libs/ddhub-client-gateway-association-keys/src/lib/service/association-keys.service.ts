@@ -6,6 +6,7 @@ import {
   RetryConfigService,
 } from '@dsb-client-gateway/ddhub-client-gateway-utils';
 import { MnemonicDoesNotExistsException } from '../exception/mnemonic-does-not-exists.exception';
+import { AssociationKeyNotRegisteredException } from '../exception/association-key-not-registered.exception';
 import {
   AssociationKeyEntity,
   AssociationKeysWrapperRepository,
@@ -298,12 +299,22 @@ export class AssociationKeysService implements OnApplicationBootstrap {
       ? await this.getForDate(currentKey.validTo)
       : null;
 
-    if (currentKey) {
-      await this.initKeyChannel(currentKey);
+    const keys: AssociationKeyEntity[] = [currentKey, nextKey].filter(
+      (key): key is AssociationKeyEntity => !!key
+    );
+
+    for (const key of keys) {
+      await this.initKeyChannel(key);
     }
 
-    if (nextKey) {
-      await this.initKeyChannel(nextKey);
+    // Unlike the background job, a caller asking for registration needs to
+    // know when it did not work.
+    const notRegistered: string[] = keys
+      .filter((key) => !key.isSent)
+      .map((key) => key.associationKey);
+
+    if (notRegistered.length) {
+      throw new AssociationKeyNotRegisteredException(notRegistered);
     }
   }
 
