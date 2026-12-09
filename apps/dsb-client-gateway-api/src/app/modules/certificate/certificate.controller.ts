@@ -61,6 +61,16 @@ export class CertificateController {
     description: 'Certificate files stored and loaded. Empty body.',
   })
   @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    type: ResponseErrorDto,
+    description: [
+      'The files are not usable (`err.code` `VALIDATION::FAILED`). Nothing is stored. `err.additionalDetails.errors` holds one of:',
+      '- `certificate is not a valid PEM certificate`, or the same for `caCertificate`.',
+      '- `privateKey is not a valid PEM private key without a password`.',
+      '- `privateKey does not match the certificate`.',
+    ].join('\n'),
+  })
+  @ApiResponse({
     status: HttpStatus.INTERNAL_SERVER_ERROR,
     description: [
       'Returned as `DHCG::UNKNOWN` (see `err.reason`) for:',

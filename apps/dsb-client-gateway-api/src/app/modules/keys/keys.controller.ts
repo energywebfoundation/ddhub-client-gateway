@@ -88,13 +88,18 @@ export class KeysController {
       '**Notes**',
       '- Use it when keys show `isSent: false`.',
       '- Creates the keys first if they are missing.',
-      '- Fails when the Message Broker cannot be reached.',
       '- Safe to repeat.',
     ].join('\n'),
   })
   @ApiResponse({
     status: HttpStatus.NO_CONTENT,
-    description: 'Registration attempted for the current and upcoming keys. Empty body.',
+    description: 'Both keys are registered. Empty body.',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_GATEWAY,
+    type: ResponseErrorDto,
+    description:
+      'The Message Broker could not be reached or did not accept a key (`err.code` `BIP39::ASSOCIATION_KEY_NOT_REGISTERED`). `err.additionalDetails.associationKeys` lists the keys that are not registered. Try again later.',
   })
   @Roles(UserRole.ADMIN, UserRole.SUPERADMIN)
   public async initAssociationKeys(): Promise<void> {

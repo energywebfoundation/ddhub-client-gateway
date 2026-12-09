@@ -68,7 +68,7 @@ export class UserApiKeyController {
       '**Notes**',
       '- The account can log in straight away.',
       '- The role cannot be changed later.',
-      '- Other gateway instances that share the accounts see it after they restart.',
+      '- Other gateway instances that share the accounts accept its login straight away; their account list shows it after they restart.',
       '',
       '**Send**',
       '- `username`: 4 to 64 characters, not taken yet.',
@@ -105,6 +105,12 @@ export class UserApiKeyController {
   @ApiResponse({
     status: 201,
     description: 'Account created. Empty body.',
+  })
+  @ApiResponse({
+    status: 400,
+    type: ResponseErrorDto,
+    description:
+      '`username` or `password` has the wrong length (`err.code` `VALIDATION::FAILED`). `err.additionalDetails.errors` names the field.',
   })
   @ApiResponse({
     status: 500,
@@ -147,6 +153,7 @@ export class UserApiKeyController {
       '',
       '**Notes**',
       '- The role does not change.',
+      '- The new password works on every gateway instance straight away.',
       '',
       '**Send**',
       '- `username`, and the new `password` (4 to 128 characters).',
@@ -181,6 +188,12 @@ export class UserApiKeyController {
     type: ResponseErrorDto,
     description: 'No account exists with this `username` (`err.code` `DHCG::ROUTE_NOT_FOUND`, `err.reason` `User does not exist`).',
   })
+  @ApiResponse({
+    status: 400,
+    type: ResponseErrorDto,
+    description:
+      'The new `password` is not 4 to 128 characters (`err.code` `VALIDATION::FAILED`).',
+  })
   async updateUserPassword(
     @Body('username') username: string,
     @Body('password') password: string,
@@ -205,6 +218,7 @@ export class UserApiKeyController {
       '',
       '**Notes**',
       '- Keep at least one other `admin` account or API key.',
+      '- The account can no longer log in, on any gateway instance.',
     ].join('\n'),
   })
   @ApiParam({

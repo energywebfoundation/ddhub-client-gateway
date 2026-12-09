@@ -26,6 +26,7 @@ import {
   import { SearchAppDTO } from '@dsb-client-gateway/dsb-client-gateway-iam-client';
   import { SearchApplicationsQueryDto, GetRolesByNamespaceDto, RequestRoleDto } from '../dto/roles.dto';
   import { SwaggerTags } from '../../../../swagger/swagger.constants';
+  import { ResponseErrorDto } from '../../utils/dto/response-error.dto';
 
   @Controller('ssi-hub')
   @ApiTags(SwaggerTags.SSI_HUB)
@@ -125,6 +126,7 @@ import {
       '',
       '**Notes**',
       '- An issuer of the role must approve the request.',
+      '- A role can be requested again only after its last request was rejected or has expired.',
       '- Status: `AWAITING_APPROVAL`, then `APPROVED` or `REJECTED`. Once approved, the gateway publishes the role and it becomes `SYNCED`.',
       '- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.',
       '',
@@ -137,6 +139,12 @@ import {
     @ApiResponse({
       status: HttpStatus.NO_CONTENT,
       description: 'Claim request submitted to SSI Hub. Empty body.',
+    })
+    @ApiResponse({
+      status: HttpStatus.CONFLICT,
+      type: ResponseErrorDto,
+      description:
+        'The role is already pending or approved (`err.code` `IAM::ROLE_ALREADY_REQUESTED`). `err.additionalDetails.status` is `pending` or `approved`.',
     })
     @HttpCode(HttpStatus.NO_CONTENT)
     @Roles(UserRole.ADMIN, UserRole.MESSAGING)

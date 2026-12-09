@@ -77,6 +77,9 @@ export class ChannelController {
     description: [
       'Counts the stored messages of each channel with message forms enabled.',
       '',
+      '**Notes**',
+      '- Counts only messages from after the channel was created.',
+      '',
       '**Send** (optional filters)',
       '- `type`, `useAnonymousExtChannel`, `payloadEncryption`.',
       '',
@@ -110,6 +113,7 @@ export class ChannelController {
       '',
       '**Notes**',
       '- `CHANNEL::MESSAGE_FORMS_ONLY` when message forms are off for the channel.',
+      '- Counts only messages from after the channel was created.',
       '',
       '**Send**',
       '- `fqcn` of a channel with message forms enabled.',
@@ -167,6 +171,7 @@ ${CHANNEL_NOT_FOUND_400}
       '- `type`: `pub`, `sub`, `upload` or `download`.',
       '- `conditions.topics`: topics that exist on the Message Broker; their schema type must fit the channel type.',
       '- `conditions.dids`, `conditions.roles`: who can exchange data on the channel.',
+      '- `conditions.responseTopics`: optional reply topics; their schema type must be `JSD7` or `XML`.',
       '- `payloadEncryption`, `messageForms`, `useAnonymousExtChannel`.',
       '',
       '**Returns**',
@@ -186,7 +191,7 @@ ${CHANNEL_NOT_FOUND_400}
 ${VALIDATION_400}
 - \`CHANNEL::ALREADY_EXISTS\`: a channel with this FQCN already exists.
 - \`TOPIC::NOT_FOUND\`: a topic name/owner pair was not found (or not uniquely) on the message broker, or this gateway does not know a \`responseTopicId\`. \`err.reason\` lists the missing topics.
-- \`CHANNEL::CHANNEL_TOPIC_SCHEMA_TYPE_INVALID\`: a topic schema type does not fit the channel type; \`err.additionalDetails.topicId\` names it.
+- \`CHANNEL::CHANNEL_TOPIC_SCHEMA_TYPE_INVALID\`: a topic schema type does not fit the channel type, or a response topic is not \`JSD7\` or \`XML\`; \`err.additionalDetails.topicId\` names it.
 ${MB_400}`,
   })
   @HttpCode(HttpStatus.CREATED)
@@ -324,7 +329,7 @@ ${CHANNEL_NOT_FOUND_400}`,
       '**Notes**',
       '- Messages already stored for it stay listed.',
       '- Nothing changes on the Message Broker.',
-      '- The `fqcn` can be used for a new channel straight away.',
+      '- The `fqcn` can be used for a new channel straight away. Its message count starts at 0.',
       '- Cannot be undone.',
     ].join('\n'),
   })
@@ -363,6 +368,7 @@ ${CHANNEL_NOT_FOUND_400}`,
       '- `type`: must equal the current type.',
       '- `payloadEncryption`: the new value.',
       '- `conditions` (`dids`, `roles`, `topics`, `responseTopics`): full lists that replace the current ones.',
+      '- `responseTopics` must have schema type `JSD7` or `XML`.',
       '',
       '**Returns**',
       '- The updated channel. Once the gateway identity is set up, its recipients (`qualifiedDids`) already reflect the change.',
@@ -382,7 +388,7 @@ ${VALIDATION_400}
 ${CHANNEL_NOT_FOUND_400}
 - \`CHANNEL::RESTRICTED_FIELDS_UPDATE\`: \`type\` differs from the current type, or \`useAnonymousExtChannel\` is sent with a different value.
 - \`TOPIC::NOT_FOUND\`: a topic name/owner pair was not found (or not uniquely) on the message broker, or this gateway does not know a \`responseTopicId\`.
-- \`CHANNEL::CHANNEL_TOPIC_SCHEMA_TYPE_INVALID\`: a topic schema type does not fit the channel type.
+- \`CHANNEL::CHANNEL_TOPIC_SCHEMA_TYPE_INVALID\`: a topic schema type does not fit the channel type, or a response topic is not \`JSD7\` or \`XML\`.
 ${MB_400}`,
   })
   @HttpCode(HttpStatus.OK)
