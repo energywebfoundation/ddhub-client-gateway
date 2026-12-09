@@ -1,4 +1,8 @@
-import { BadRequestException } from '@nestjs/common';
+import { HttpStatus } from '@nestjs/common';
+import {
+  DsbClientGatewayErrors,
+  ValidationException,
+} from '@dsb-client-gateway/dsb-client-gateway-errors';
 import { UserRole } from '@dsb-client-gateway/ddhub-client-gateway-user-roles';
 import { SecretsEngineService } from '@dsb-client-gateway/dsb-client-gateway-secrets-engine';
 import { UserApiKeyController } from './user-apiKey.controller';
@@ -27,7 +31,10 @@ describe('UserApiKeyController', () => {
     ])('rejects %s', async (_, username, password) => {
       await expect(
         controller.setUserPassword(username, password, UserRole.MESSAGING)
-      ).rejects.toBeInstanceOf(BadRequestException);
+      ).rejects.toMatchObject({
+        code: DsbClientGatewayErrors.VALIDATION_FAILED,
+        httpCode: HttpStatus.BAD_REQUEST,
+      });
 
       expect(secretsEngineService.setUserPassword).not.toHaveBeenCalled();
     });
@@ -49,11 +56,25 @@ describe('UserApiKeyController', () => {
     });
   });
 
+  it('reports which field is invalid', async () => {
+    const error = await controller
+      .setUserPassword('abc', 'password', UserRole.MESSAGING)
+      .catch((e) => e);
+
+    expect(error).toBeInstanceOf(ValidationException);
+    expect(error.additionalDetails).toEqual({
+      errors: ['username must be a string of 4 to 64 characters'],
+    });
+  });
+
   describe('updateUserPassword()', () => {
     it('rejects a password shorter than 4 characters', async () => {
       await expect(
         controller.updateUserPassword('operator01', 'abc')
-      ).rejects.toBeInstanceOf(BadRequestException);
+      ).rejects.toMatchObject({
+        code: DsbClientGatewayErrors.VALIDATION_FAILED,
+        httpCode: HttpStatus.BAD_REQUEST,
+      });
 
       expect(secretsEngineService.setUserPassword).not.toHaveBeenCalled();
     });
