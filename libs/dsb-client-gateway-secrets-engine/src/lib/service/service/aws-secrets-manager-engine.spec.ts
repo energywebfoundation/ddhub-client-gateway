@@ -43,6 +43,34 @@ describe('AWS Secrets Manager Engine', () => {
     expect(key).toBeNull();
   });
 
+  it('should read a user from the same secret name it is stored under', async () => {
+    const smMockClient = mockClient(SecretsManagerClient);
+
+    smMockClient
+      .on(GetSecretValueCommand, { SecretId: '/ddhub/users/admin01' })
+      .resolves({
+        SecretString: JSON.stringify({ password: 'secret', role: 'admin' }),
+      });
+
+    await expect(service.getUserAuthDetails('admin01')).resolves.toEqual({
+      username: 'admin01',
+      password: 'secret',
+      role: 'admin',
+    });
+  });
+
+  it('should return null for a user that does not exist', async () => {
+    const smMockClient = mockClient(SecretsManagerClient);
+
+    smMockClient
+      .on(GetSecretValueCommand)
+      .rejects(
+        new ResourceNotFoundException({ Message: 'test', message: 'test', $metadata: {} })
+      );
+
+    await expect(service.getUserAuthDetails('missing')).resolves.toBeNull();
+  });
+
   it('should create an RSA Private Key if it does not exist', async () => {
     const smMockClient = mockClient(SecretsManagerClient);
 

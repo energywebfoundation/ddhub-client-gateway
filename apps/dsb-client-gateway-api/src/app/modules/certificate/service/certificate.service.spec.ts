@@ -1,3 +1,8 @@
+import { execFileSync } from 'child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CertificateService } from './certificate.service';
 import { SecretsEngineService } from '@dsb-client-gateway/dsb-client-gateway-secrets-engine';
@@ -7,6 +12,48 @@ import {
   Events,
   EventsService,
 } from '@dsb-client-gateway/ddhub-client-gateway-events';
+
+/**
+ * Generates a throwaway self-signed certificate and key for the test run.
+ * Nothing is committed: the files live in a temporary directory.
+ */
+const generateCertificate = (): { certificate: string; privateKey: string } => {
+  const dir = mkdtempSync(join(tmpdir(), 'cgw-cert-test-'));
+  const keyPath = join(dir, 'key.pem');
+  const certPath = join(dir, 'cert.pem');
+
+  try {
+    execFileSync(
+      'openssl',
+      [
+        'req',
+        '-x509',
+        '-newkey',
+        'rsa:2048',
+        '-nodes',
+        '-keyout',
+        keyPath,
+        '-out',
+        certPath,
+        '-days',
+        '1',
+        '-subj',
+        '/CN=cgw-test',
+      ],
+      { stdio: 'ignore' }
+    );
+
+    return {
+      certificate: readFileSync(certPath, 'utf8'),
+      privateKey: readFileSync(keyPath, 'utf8'),
+    };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+
+const toFile = (content: string): Express.Multer.File =>
+  ({ buffer: Buffer.from(content) } as Express.Multer.File);
 
 const mockSecretsEngineService = {
   setCertificateDetails: jest.fn(),
@@ -162,22 +209,17 @@ describe('CertificateService', () => {
   });
 
   describe('save()', () => {
+    const first = generateCertificate();
+    const second = generateCertificate();
+
     describe('should save certificate', () => {
       beforeEach(async () => {
         try {
-          const payload = [
-            {
-              buffer: Buffer.from('1'),
-            },
-            {
-              buffer: Buffer.from('2'),
-            },
-            {
-              buffer: Buffer.from('3'),
-            },
-          ] as Express.Multer.File[];
-
-          await service.save(payload[0], payload[1], payload[2]);
+          await service.save(
+            toFile(first.certificate),
+            toFile(first.privateKey),
+            toFile(second.certificate)
+          );
         } catch (e) {
           error = e;
         }
@@ -192,9 +234,9 @@ describe('CertificateService', () => {
           1
         );
         expect(mockSecretsEngineService.setCertificateDetails).toBeCalledWith({
-          caCertificate: '3',
-          certificate: '1',
-          privateKey: '2',
+          caCertificate: second.certificate,
+          certificate: first.certificate,
+          privateKey: first.privateKey,
         });
       });
 
@@ -208,6 +250,59 @@ describe('CertificateService', () => {
         expect(mockEventsService.emitEvent).toBeCalledWith(
           Events.CERTIFICATE_CHANGED
         );
+      });
+    });
+
+    describe.each([
+      {
+        name: 'the certificate is not a PEM certificate',
+        files: () => [toFile('not a certificate'), toFile(first.privateKey)],
+        message: 'certificate is not a valid PEM certificate',
+      },
+      {
+        name: 'the private key is not a PEM private key',
+        files: () => [toFile(first.certificate), toFile('not a key')],
+        message: 'privateKey is not a valid PEM private key without a password',
+      },
+      {
+        name: 'the private key belongs to another certificate',
+        files: () => [toFile(first.certificate), toFile(second.privateKey)],
+        message: 'privateKey does not match the certificate',
+      },
+      {
+        name: 'the CA certificate is not a PEM certificate',
+        files: () => [
+          toFile(first.certificate),
+          toFile(first.privateKey),
+          toFile('not a certificate'),
+        ],
+        message: 'caCertificate is not a valid PEM certificate',
+      },
+    ])('should reject the upload when $name', ({ files, message }) => {
+      beforeEach(async () => {
+        const [certificate, privateKey, caCertificate] = files();
+
+        try {
+          await service.save(certificate, privateKey, caCertificate);
+        } catch (e) {
+          error = e;
+        }
+      });
+
+      it('should throw a bad request error', () => {
+        expect(error).toBeInstanceOf(BadRequestException);
+        expect((error as BadRequestException).message).toBe(message);
+      });
+
+      it('should not store anything', () => {
+        expect(mockSecretsEngineService.setCertificateDetails).toBeCalledTimes(
+          0
+        );
+      });
+
+      it('should not emit events', () => {
+        expect(mockEventsService.triggerEvent).toBeCalledTimes(0);
+        expect(mockEventsService.emitEvent).toBeCalledTimes(0);
       });
     });
   });

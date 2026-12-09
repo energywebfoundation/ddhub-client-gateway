@@ -1,3 +1,4 @@
+import { createPrivateKey, KeyObject, X509Certificate } from 'crypto';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { SecretsEngineService } from '@dsb-client-gateway/dsb-client-gateway-secrets-engine';
 import 'multer';
@@ -58,6 +59,12 @@ export class CertificateService {
       ? this.readUploadedFile(caCertificate, 'caCertificate')
       : null;
 
+    this.validateCertificateFiles(
+      certificateString,
+      privateKeyString,
+      caCertificateString
+    );
+
     await this.secretsEngineService.setCertificateDetails({
       caCertificate: caCertificateString,
       certificate: certificateString,
@@ -66,6 +73,52 @@ export class CertificateService {
 
     await this.eventsService.triggerEvent(Events.CERTIFICATE_CHANGED);
     await this.eventsService.emitEvent(Events.CERTIFICATE_CHANGED);
+  }
+
+  /**
+   * Rejects files that would only fail later, when the gateway connects to
+   * the Message Broker: unreadable PEM content, a password-protected key, or a
+   * private key that does not belong to the certificate.
+   */
+  protected validateCertificateFiles(
+    certificate: string,
+    privateKey: string,
+    caCertificate: string | null
+  ): void {
+    let parsedCertificate: X509Certificate;
+    let parsedPrivateKey: KeyObject;
+
+    try {
+      parsedCertificate = new X509Certificate(certificate);
+    } catch {
+      throw new BadRequestException(
+        'certificate is not a valid PEM certificate'
+      );
+    }
+
+    try {
+      parsedPrivateKey = createPrivateKey(privateKey);
+    } catch {
+      throw new BadRequestException(
+        'privateKey is not a valid PEM private key without a password'
+      );
+    }
+
+    if (!parsedCertificate.checkPrivateKey(parsedPrivateKey)) {
+      throw new BadRequestException(
+        'privateKey does not match the certificate'
+      );
+    }
+
+    if (caCertificate !== null) {
+      try {
+        new X509Certificate(caCertificate);
+      } catch {
+        throw new BadRequestException(
+          'caCertificate is not a valid PEM certificate'
+        );
+      }
+    }
   }
 
   private readUploadedFile(
