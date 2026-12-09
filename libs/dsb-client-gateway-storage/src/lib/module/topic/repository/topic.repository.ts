@@ -52,7 +52,7 @@ export class TopicRepository extends Repository<TopicEntity> {
     const query = this.createQueryBuilder('t');
     query.select('t.*');
     query.distinctOn(['t.id']);
-    query.where('t.name like :name', { name: `%${name}%` });
+    query.where('t.name ilike :name', { name: `%${name}%` });
     query.limit(limit).offset(limit * (page - 1));
     if (owner) {
       query.andWhere('t.owner = :owner', { owner: owner });
@@ -79,7 +79,7 @@ export class TopicRepository extends Repository<TopicEntity> {
     const subQuery = this.createQueryBuilder('t');
     subQuery.select('t.*');
     subQuery.distinctOn(['t.id']);
-    subQuery.where('t.name like :name', { name: `%${name}%` });
+    subQuery.where('t.name ilike :name', { name: `%${name}%` });
     if (owner) {
       subQuery.andWhere('t.owner = :owner', { owner: owner });
     }
@@ -185,19 +185,16 @@ export class TopicRepository extends Repository<TopicEntity> {
     }
 
     if (tags && tags.length) {
-      let tagQueryString = '(';
+      // Tag values are passed as query parameters, never written into the SQL.
+      const tagConditions: string[] = [];
+      const tagParameters: Record<string, string> = {};
 
       tags.forEach((tag, index) => {
-        if (index === 0) {
-          tagQueryString += ` '"' || tags || '"' LIKE '%${tag}%' `;
-
-          return;
-        }
-
-        tagQueryString += ` OR '"' || tags || '"' LIKE '%${tag}%' `;
+        tagConditions.push(`'"' || tags || '"' ILIKE :tag${index}`);
+        tagParameters[`tag${index}`] = `%${tag}%`;
       });
 
-      qb.andWhere(tagQueryString + ')');
+      qb.andWhere(`(${tagConditions.join(' OR ')})`, tagParameters);
     }
     qb.orderBy('id,version', 'DESC');
     return qb;

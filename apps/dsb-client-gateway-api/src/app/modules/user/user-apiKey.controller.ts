@@ -1,3 +1,4 @@
+import { assertPasswordField, assertUserAccountFields } from "./user-account.validator";
 import { Roles, UserGuard, Username, UserRole } from "@dsb-client-gateway/ddhub-client-gateway-user-roles";
 import { SecretsEngineService } from "@dsb-client-gateway/dsb-client-gateway-secrets-engine";
 import { BadRequestException, Body, ConflictException, Controller, Delete, Get, NotFoundException, Param, Post, Put, UseGuards } from "@nestjs/common";
@@ -120,6 +121,8 @@ export class UserApiKeyController {
     @Body('password') password: string,
     @Body('role') role: UserRole,
   ): Promise<void> {
+    assertUserAccountFields(username, password);
+
     if (role === UserRole.SUPERADMIN) {
       throw new BadRequestException('Creating SUPERADMIN users is not allowed');
     }
@@ -182,6 +185,8 @@ export class UserApiKeyController {
     @Body('username') username: string,
     @Body('password') password: string,
   ): Promise<void> {
+    assertPasswordField(password);
+
     const exists = await this.secretsEngineService.userExists(username);
 
     if (!exists) {

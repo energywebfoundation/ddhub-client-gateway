@@ -1,3 +1,5 @@
+import { ChannelInvalidTopicException } from '../exceptions/channel-invalid-topic.exception';
+import { MoreThanOrEqual } from 'typeorm';
 import { ChannelService } from './channel.service';
 import { Test } from '@nestjs/testing';
 import {
@@ -427,6 +429,87 @@ describe(`${ChannelService.name}`, () => {
       });
     });
 
+    describe('should not create channel when a response topic is not a message topic', () => {
+      let error: Error | null;
+
+      beforeEach(async () => {
+        jest.resetAllMocks();
+
+        error = null;
+
+        mockedChannelWrapperMock.channelRepository.findOne = jest
+          .fn()
+          .mockImplementationOnce(async () => null);
+
+        ddhubTopicsServiceMock.getTopicsByOwnerAndName = jest
+          .fn()
+          .mockResolvedValueOnce({
+            count: 1,
+            limit: 1,
+            page: 1,
+            records: [
+              {
+                id: 'TOPIC-1',
+                name: 'topicName',
+                owner: 'topicOwner',
+                schemaType: SchemaType.JSD7,
+              },
+            ],
+          })
+          .mockResolvedValueOnce({
+            count: 1,
+            limit: 1,
+            page: 1,
+            records: [
+              {
+                id: 'RESPONSE-TOPIC-1',
+                name: 'responseTopicName',
+                owner: 'responseTopicOwner',
+                schemaType: SchemaType.CSV,
+              },
+            ],
+          });
+
+        mockTopicRepositoryWrapper.topicRepository.getTopicsAndCountByIds = jest
+          .fn()
+          .mockResolvedValue([[], 1]);
+
+        try {
+          await service.createChannel({
+            fqcn: 'fqcn',
+            type: ChannelType.SUB,
+            messageForms: false,
+            conditions: {
+              responseTopics: [
+                {
+                  responseTopicId: 'TOPIC-1',
+                  topicName: 'responseTopicName',
+                  owner: 'responseTopicOwner',
+                },
+              ],
+              dids: [],
+              roles: [],
+              topics: [{ owner: 'topicOwner', topicName: 'topicName' }],
+            },
+            payloadEncryption: false,
+            useAnonymousExtChannel: false,
+          });
+        } catch (e) {
+          error = e;
+        }
+      });
+
+      it('should reject the response topic', () => {
+        expect(error).toBeInstanceOf(ChannelInvalidTopicException);
+      });
+
+      it('should not save the channel', () => {
+        expect(mockedChannelWrapperMock.channelRepository.save).toBeCalledTimes(
+          0
+        );
+      });
+    });
+
     describe('should not create channel as one already exists', () => {
       let error: Error | null;
       let result: unknown;
@@ -589,6 +672,17 @@ describe(`${ChannelService.name}`, () => {
         expect(
           mockReceivedMessagesRepositoryWrapper.repository.count
         ).toBeCalledTimes(0);
+      });
+
+      it('should only count messages stored since the channel was created', () => {
+        expect(
+          mockSentMessageRepositoryWrapper.repository.count
+        ).toHaveBeenCalledWith({
+          where: {
+            fqcn: 'fqcn',
+            createdDate: MoreThanOrEqual(channel.createdDate),
+          },
+        });
       });
 
       it('should execute', () => {

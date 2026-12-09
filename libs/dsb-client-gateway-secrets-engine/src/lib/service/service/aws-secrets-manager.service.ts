@@ -159,26 +159,32 @@ export class AwsSecretsManagerService
   @Span('aws_ssm_getUserAuthDetails')
   public async getUserAuthDetails(username: string
   ): Promise<UserDetails | null> {
+    // Same secret name that setUserPassword and getAllUsers use.
     const command = new GetSecretValueCommand({
-      SecretId: username
+      SecretId: `${this.prefix}${PATHS.USERS}/${username}`,
     });
 
     try {
       const response = await this.client.send(command);
 
-      if (response.SecretString) {
-        const data = JSON.parse(response.SecretString);
-        const userDetails = {
-          username,
-          ...data
-        };
-        this.logger.log(`User details for ${username}:`, userDetails);
-        return userDetails;
+      if (!response.SecretString) {
+        return null;
       }
-    } catch (error) {
-      throw new Error(`No SecretString found for ${username}`);
-    }
 
+      const data = JSON.parse(response.SecretString);
+
+      return {
+        username,
+        password: data.password,
+        role: data.role,
+      };
+    } catch (error) {
+      this.logger.error(
+        `failed to obtain credentials for user ${username}: ${error?.message}`
+      );
+
+      return null;
+    }
   }
 
   @Span('aws_ssm_userExists')

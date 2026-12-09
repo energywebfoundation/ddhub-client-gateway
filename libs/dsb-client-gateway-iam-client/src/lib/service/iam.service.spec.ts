@@ -372,6 +372,89 @@ describe('IamService', () => {
     });
   });
 
+  describe('requestClaim() with existing requests', () => {
+    const claimType = 'user.roles.ewds.apps.energyweb.iam.ewc';
+
+    const requestWith = async (claims: unknown[]) => {
+      service['claimsService'] = mockClaimsService as unknown as ClaimsService;
+      service['signerService'] = { did: 'did:ethr:volta:0x1' } as never;
+      service['cacheClient'] = mockCacheClient as unknown as CacheClient;
+
+      mockCacheClient.getClaimsByRequester = jest
+        .fn()
+        .mockResolvedValueOnce(claims);
+
+      try {
+        await service.requestClaim(claimType);
+      } catch (e) {
+        error = e;
+      }
+    };
+
+    it('should reject a role that is still pending', async () => {
+      await requestWith([
+        { claimType, isAccepted: false, isRejected: false },
+      ]);
+
+      expect(error).toMatchObject({
+        code: 'IAM::ROLE_ALREADY_REQUESTED',
+        additionalDetails: { role: claimType, status: 'pending' },
+      });
+      expect(mockClaimsService.createClaimRequest).toBeCalledTimes(0);
+    });
+
+    it('should reject a role that is approved and not expired', async () => {
+      await requestWith([
+        {
+          claimType,
+          isAccepted: true,
+          isRejected: false,
+          expirationTimestamp: String(Date.now() + 60_000),
+        },
+      ]);
+
+      expect(error).toMatchObject({
+        code: 'IAM::ROLE_ALREADY_REQUESTED',
+        additionalDetails: { status: 'approved' },
+      });
+      expect(mockClaimsService.createClaimRequest).toBeCalledTimes(0);
+    });
+
+    it('should allow a new request after a rejection', async () => {
+      await requestWith([{ claimType, isAccepted: false, isRejected: true }]);
+
+      expect(error).toBeNull();
+      expect(mockClaimsService.createClaimRequest).toBeCalledTimes(1);
+    });
+
+    it('should allow renewing an expired role', async () => {
+      await requestWith([
+        {
+          claimType,
+          isAccepted: true,
+          isRejected: false,
+          expirationTimestamp: String(Date.now() - 60_000),
+        },
+      ]);
+
+      expect(error).toBeNull();
+      expect(mockClaimsService.createClaimRequest).toBeCalledTimes(1);
+    });
+
+    it('should ignore requests for other roles', async () => {
+      await requestWith([
+        {
+          claimType: 'other.roles.ewds.apps.energyweb.iam.ewc',
+          isAccepted: false,
+          isRejected: false,
+        },
+      ]);
+
+      expect(error).toBeNull();
+      expect(mockClaimsService.createClaimRequest).toBeCalledTimes(1);
+    });
+  });
+
   describe('getDid()', () => {
     describe('should retry error and return did', () => {
       beforeEach(async () => {

@@ -96,7 +96,8 @@ export class DdhubLoginService {
     } catch (e) {
       this.logger.error('Init ext channel failed');
       this.logger.error(e);
-      this.logger.error(e.response.data);
+      // A network error has no response, so there is no body to log.
+      this.logger.error(e?.response?.data);
       return false;
     }
   }
