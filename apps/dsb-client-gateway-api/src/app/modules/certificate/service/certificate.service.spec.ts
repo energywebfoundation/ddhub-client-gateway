@@ -2,7 +2,11 @@ import { execFileSync } from 'child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { BadRequestException } from '@nestjs/common';
+import { HttpStatus } from '@nestjs/common';
+import {
+  DsbClientGatewayErrors,
+  ValidationException,
+} from '@dsb-client-gateway/dsb-client-gateway-errors';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CertificateService } from './certificate.service';
 import { SecretsEngineService } from '@dsb-client-gateway/dsb-client-gateway-secrets-engine';
@@ -289,9 +293,13 @@ describe('CertificateService', () => {
         }
       });
 
-      it('should throw a bad request error', () => {
-        expect(error).toBeInstanceOf(BadRequestException);
-        expect((error as BadRequestException).message).toBe(message);
+      it('should throw a 400 validation error', () => {
+        expect(error).toBeInstanceOf(ValidationException);
+        expect(error).toMatchObject({
+          code: DsbClientGatewayErrors.VALIDATION_FAILED,
+          httpCode: HttpStatus.BAD_REQUEST,
+          additionalDetails: { errors: [message] },
+        });
       });
 
       it('should not store anything', () => {

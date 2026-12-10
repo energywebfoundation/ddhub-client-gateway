@@ -9,6 +9,7 @@ import {
   Events,
   EventsService,
 } from '@dsb-client-gateway/ddhub-client-gateway-events';
+import { ValidationException } from '@dsb-client-gateway/dsb-client-gateway-errors';
 
 @Injectable()
 export class CertificateService {
@@ -91,32 +92,24 @@ export class CertificateService {
     try {
       parsedCertificate = new X509Certificate(certificate);
     } catch {
-      throw new BadRequestException(
-        'certificate is not a valid PEM certificate'
-      );
+      throw new ValidationException(['certificate is not a valid PEM certificate']);
     }
 
     try {
       parsedPrivateKey = createPrivateKey(privateKey);
     } catch {
-      throw new BadRequestException(
-        'privateKey is not a valid PEM private key without a password'
-      );
+      throw new ValidationException(['privateKey is not a valid PEM private key without a password']);
     }
 
     if (!parsedCertificate.checkPrivateKey(parsedPrivateKey)) {
-      throw new BadRequestException(
-        'privateKey does not match the certificate'
-      );
+      throw new ValidationException(['privateKey does not match the certificate']);
     }
 
     if (caCertificate !== null) {
       try {
         new X509Certificate(caCertificate);
       } catch {
-        throw new BadRequestException(
-          'caCertificate is not a valid PEM certificate'
-        );
+        throw new ValidationException(['caCertificate is not a valid PEM certificate']);
       }
     }
   }

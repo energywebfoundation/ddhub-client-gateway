@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { ValidationException } from '@dsb-client-gateway/dsb-client-gateway-errors';
 
 export const USERNAME_MIN_LENGTH = 4;
 export const USERNAME_MAX_LENGTH = 64;
@@ -12,9 +12,9 @@ const assertLength = (
   max: number
 ): void => {
   if (typeof value !== 'string' || value.length < min || value.length > max) {
-    throw new BadRequestException(
-      `${field} must be a string of ${min} to ${max} characters`
-    );
+    throw new ValidationException([
+      `${field} must be a string of ${min} to ${max} characters`,
+    ]);
   }
 };
 
