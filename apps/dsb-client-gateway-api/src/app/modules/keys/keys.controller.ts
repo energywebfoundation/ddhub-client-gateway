@@ -36,7 +36,6 @@ export class KeysController {
     description: [
       'Creates the current and the next association key, if they are missing.',
       '',
-      '**Notes**',
       '- Association keys let other parties send messages to this gateway on anonymous external channels. Each is valid for `ASSOCIATION_KEY_INTERVAL` hours (default 24).',
       '- Existing keys are kept.',
     ].join('\n'),
@@ -85,7 +84,6 @@ export class KeysController {
     description: [
       'Registers the current and the next association key with the EWDS Message Broker again.',
       '',
-      '**Notes**',
       '- Use it when keys show `isSent: false`.',
       '- Creates the keys first if they are missing.',
       '- Safe to repeat.',
@@ -113,7 +111,6 @@ export class KeysController {
     description: [
       'Shares the current and the next association key as a message on the association keys channel.',
       '',
-      '**Notes**',
       '- Needs `AK_FQCN`, `AK_TOPIC_NAME`, `AK_TOPIC_OWNER` and `AK_TOPIC_VERSION` to be set.',
       '- Nothing is sent when a setting is missing, the channel or topic is unknown, or there are no keys.',
       '- Nothing is sent when the association keys channel is an anonymous external channel.',

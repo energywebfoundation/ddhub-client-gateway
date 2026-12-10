@@ -43,12 +43,8 @@ export class LoginController {
     description: [
       'Tells whether user login is enabled.',
       '',
-      '**Notes**',
-      '- `true`: protected endpoints need a login token or an API key.',
-      '- `false`: no credentials are needed, and login is not available.',
-      '',
       '**Returns**',
-      '- `authEnabled`: set with `USER_AUTH_ENABLED` (default `false`).',
+      '- `authEnabled`: `true` when protected endpoints need a login token or an API key; `false` when no credentials are needed and login is not available. Set with `USER_AUTH_ENABLED` (default `false`).',
     ].join('\n'),
   })
   @ApiResponse({
@@ -70,7 +66,6 @@ export class LoginController {
     description: [
       'Gets new tokens without sending the password again.',
       '',
-      '**Notes**',
       '- Call it before the access token expires.',
       '- Only when `USER_AUTH_ENABLED=true`.',
       '',
@@ -117,8 +112,6 @@ export class LoginController {
     description: [
       'Logs in with a username and password.',
       '',
-      '**Notes**',
-      '- Send the access token as `Authorization: Bearer <accessToken>`.',
       '- To log out, discard the tokens.',
       '- Only when `USER_AUTH_ENABLED=true`.',
       '',
@@ -126,7 +119,7 @@ export class LoginController {
       '- `username` and `password`.',
       '',
       '**Returns**',
-      '- `accessToken` (valid 1 hour), `refreshToken` (valid 20 hours), `role` and `username`.',
+      '- `accessToken` (valid 1 hour), `refreshToken` (valid 20 hours), `role` and `username`. Send the access token as `Authorization: Bearer <accessToken>`.',
     ].join('\n'),
   })
   @ApiResponse({
@@ -165,7 +158,6 @@ export class LoginController {
     description: [
       'Logs the gateway out of the EWDS Message Broker and straight back in, to get fresh credentials.',
       '',
-      '**Notes**',
       '- Does not log out a user: tokens and API keys keep working.',
       '- Use it after a role change, or to end the Message Broker sessions of the gateway.',
       '- Other instances of the same deployment do the same within about a minute.',

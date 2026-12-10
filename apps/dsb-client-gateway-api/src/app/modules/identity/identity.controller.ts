@@ -38,7 +38,6 @@ export class IdentityController {
     description: [
       'Shows the gateway identity and whether it is ready.',
       '',
-      '**Notes**',
       '- Ready when `balance` is not `NONE` and every required role is `SYNCED`.',
       '- `ID::NO_PRIVATE_KEY` when no identity is set up yet.',
       '- Needs the blockchain to be reachable.',
@@ -72,7 +71,6 @@ export class IdentityController {
     description: [
       'Lists the role claims SSI Hub holds for the gateway DID.',
       '',
-      '**Notes**',
       '- Only roles that were requested are listed.',
       '- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.',
       '',
@@ -96,16 +94,14 @@ export class IdentityController {
     description: [
       'Sets or replaces the private key that defines the gateway identity (DID).',
       '',
-      '**Notes**',
       '- The address of the key must hold funds: setting up the identity costs a small transaction fee.',
       '- A different key deletes all data of the previous identity (channels, topics, applications, contacts, clients, messages, downloaded files, association keys).',
       '- Sending the current key again keeps everything, with or without `0x`.',
-      '- Without `privateKey` a new, unfunded key is generated, so the request fails.',
       '- Can take a while: it waits for the blockchain and SSI Hub.',
       '- The gateway then requests its role automatically.',
       '',
       '**Send**',
-      '- `privateKey`: 64 hex characters, with or without `0x`.',
+      '- `privateKey`: 64 hex characters, with or without `0x`. Without it a new, unfunded key is generated, so the request fails.',
       '',
       '**Returns**',
       '- The new identity, with its balance and enrolment.',

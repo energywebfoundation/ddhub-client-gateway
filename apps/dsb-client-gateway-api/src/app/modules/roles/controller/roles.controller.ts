@@ -42,13 +42,11 @@ import {
       description: [
       'Lists the role requests of the gateway DID in SSI Hub.',
       '',
-      '**Notes**',
       '- Use the `id` to withdraw a pending request.',
-      '- An expired role still has `status` approved; check `expirationStatus` to see whether it is still valid.',
       '- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.',
       '',
       '**Returns**',
-      '- A list of role requests. Each has its `id`, role, `status` (pending, approved or rejected) and expiry.',
+      '- A list of role requests. Each has its `id`, role, `status` (pending, approved or rejected) and expiry. An expired role still has `status` approved; check `expirationStatus` to see whether it is still valid.',
     ].join('\n'),
     })
     @ApiResponse({
@@ -70,7 +68,6 @@ import {
       description: [
       'Searches SSI Hub for applications and organisations.',
       '',
-      '**Notes**',
       '- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.',
       '',
       '**Send**',
@@ -97,7 +94,6 @@ import {
       description: [
       'Lists the roles defined under an application or organisation.',
       '',
-      '**Notes**',
       '- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.',
       '',
       '**Send**',
@@ -124,7 +120,6 @@ import {
       description: [
       'Requests a role for the gateway DID.',
       '',
-      '**Notes**',
       '- An issuer of the role must approve the request.',
       '- A role can be requested again only after its last request was rejected or has expired.',
       '- Status: `AWAITING_APPROVAL`, then `APPROVED` or `REJECTED`. Once approved, the gateway publishes the role and it becomes `SYNCED`.',
@@ -158,7 +153,6 @@ import {
       description: [
       'Withdraws a pending role request.',
       '',
-      '**Notes**',
       '- Only pending requests (`AWAITING_APPROVAL`) can be withdrawn; other attempts fail with `500 DHCG::UNKNOWN`.',
       '- Does not take away a role that was already issued.',
       '- Needs a configured identity.',

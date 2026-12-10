@@ -29,7 +29,6 @@ export class EnrolmentController {
     description: [
       'Shows the roles of the gateway and their status.',
       '',
-      '**Notes**',
       '- The gateway is ready when every required role is `SYNCED`.',
       '- Updated about once a minute.',
       '- Needs a configured identity, otherwise `500 DHCG::UNKNOWN`.',
@@ -54,7 +53,6 @@ export class EnrolmentController {
     description: [
       'Requests the role the gateway needs.',
       '',
-      '**Notes**',
       '- The gateway does this by itself; call it only to retry.',
       '- Needs a configured identity with funds.',
       '- Roles already requested, approved, rejected or synced are not requested again.',

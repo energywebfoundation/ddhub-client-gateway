@@ -35,7 +35,6 @@ export class ApplicationsController {
     description: [
       'Lists the applications in which the gateway holds a role.',
       '',
-      '**Notes**',
       '- Updated about once a minute.',
       '- Empty until the identity is set up and its roles are accepted.',
       '- An application in which the gateway lost its role can still be listed.',
@@ -68,7 +67,6 @@ export class ApplicationsController {
     description: [
       'Gets an application by its namespace.',
       '',
-      '**Notes**',
       '- Covers the applications in which the gateway holds a role, updated about once a minute.',
       '',
       '**Returns**',

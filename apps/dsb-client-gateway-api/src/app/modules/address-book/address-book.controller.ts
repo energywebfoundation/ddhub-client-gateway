@@ -58,12 +58,10 @@ export class AddressBookController {
     description: [
       'Saves a DID with a friendly name (alias).',
       '',
-      '**Notes**',
       '- An existing contact with the same DID gets the new alias.',
-      '- The DID itself is not checked.',
       '',
       '**Send**',
-      '- `did` and `alias` (3 to 255 characters, unique).',
+      '- `did` and `alias` (3 to 255 characters, unique). The DID itself is not checked.',
     ].join('\n'),
   })
   @ApiResponse({
@@ -83,7 +81,6 @@ export class AddressBookController {
     description: [
       'Deletes a contact.',
       '',
-      '**Notes**',
       '- Only the alias is removed; channels and messages are not affected.',
       '- An unknown DID is not an error.',
     ].join('\n'),
@@ -105,7 +102,6 @@ export class AddressBookController {
     description: [
       'Changes the alias of a contact.',
       '',
-      '**Notes**',
       '- For an unknown DID nothing changes, and the call still returns `204`.',
       '',
       '**Send**',
@@ -160,7 +156,6 @@ export class AddressBookController {
     description: [
       'Gets one contact.',
       '',
-      '**Notes**',
       '- An unknown DID returns `400 CONTACT::NOT_FOUND`.',
       '',
       '**Returns**',

@@ -12,7 +12,6 @@ export class HealthController {
     description: [
       'Tells whether the API is running.',
       '',
-      '**Notes**',
       '- Meant for liveness and load balancer checks.',
       '- Does not check the database, Message Broker or SSI Hub.',
       '',

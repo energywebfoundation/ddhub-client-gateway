@@ -10,7 +10,7 @@ export class UploadCertificateBodyDto {
     type: 'string',
     format: 'binary',
     description: [
-      'The certificate of the gateway, as a PEM file (it starts with `-----BEGIN CERTIFICATE-----`). Required.',
+      'The certificate of the gateway in PEM format (it starts with `-----BEGIN CERTIFICATE-----`), usually a `.pem` file. Required.',
     ].join('\n'),
   })
   certificate: string;
@@ -19,7 +19,7 @@ export class UploadCertificateBodyDto {
     type: 'string',
     format: 'binary',
     description: [
-      'The private key that belongs to `certificate`, as a PEM file without a password. Required. It is stored securely and never returned by the API.',
+      'The private key that belongs to `certificate`, in PEM format without a password, usually a `.key` file. Required. It is stored securely and never returned by the API.',
     ].join('\n'),
   })
   privateKey: string;
@@ -29,7 +29,7 @@ export class UploadCertificateBodyDto {
     format: 'binary',
     required: false,
     description: [
-      'Optional PEM file. Only for a Message Broker with a private certificate authority.',
+      'Optional CA certificate in PEM format, usually a `.crt` file. Only for a Message Broker with a private certificate authority.',
       '- Leaving it out removes one uploaded earlier.',
     ].join('\n'),
   })

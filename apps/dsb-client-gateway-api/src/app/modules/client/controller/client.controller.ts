@@ -33,7 +33,6 @@ export class ClientController {
     description: [
       'Lists the client ids of this gateway.',
       '',
-      '**Notes**',
       '- Client ids are added when messages are fetched, or a WebSocket connects, with a `clientId`.',
       '- The Message Broker limits how many a gateway can have (`MESSAGING:MAXIMUM_NUMBER_OF_CLIENTS_REACHED`).',
       '',
@@ -57,7 +56,6 @@ export class ClientController {
     description: [
       'Deletes one client id.',
       '',
-      '**Notes**',
       '- An unknown id is ignored.',
       '- A deleted id comes back when it is used again.',
       '- Deleting unused ids frees room under the Message Broker limit on client ids.',
@@ -82,7 +80,6 @@ export class ClientController {
     description: [
       'Deletes several client ids.',
       '',
-      '**Notes**',
       '- Unknown ids are ignored.',
       '- A deleted id comes back when it is used again.',
       '- Deleting unused ids frees room under the Message Broker limit on client ids.',

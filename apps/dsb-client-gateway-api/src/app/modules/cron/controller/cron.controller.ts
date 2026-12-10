@@ -21,7 +21,6 @@ export class CronController {
     description: [
       'Shows the latest result of each background job.',
       '',
-      '**Notes**',
       '- Disabled jobs, and jobs that never ran, are not listed.',
       '- Cleared when the identity changes.',
       '- For failures, check the gateway logs.',

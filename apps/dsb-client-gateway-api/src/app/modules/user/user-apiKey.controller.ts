@@ -65,7 +65,6 @@ export class UserApiKeyController {
     description: [
       'Creates a user account.',
       '',
-      '**Notes**',
       '- The account can log in straight away.',
       '- The role cannot be changed later.',
       '- Other gateway instances that share the accounts accept its login straight away; their account list shows it after they restart.',
@@ -151,7 +150,6 @@ export class UserApiKeyController {
     description: [
       'Changes the password of a user account.',
       '',
-      '**Notes**',
       '- The role does not change.',
       '- The new password works on every gateway instance straight away.',
       '',
@@ -216,7 +214,6 @@ export class UserApiKeyController {
     description: [
       'Deletes a user account.',
       '',
-      '**Notes**',
       '- Keep at least one other `admin` account or API key.',
       '- The account can no longer log in, on any gateway instance.',
     ].join('\n'),
@@ -237,7 +234,6 @@ export class UserApiKeyController {
     description: [
       'Lists all user accounts.',
       '',
-      '**Notes**',
       '- Changes made through another gateway instance appear after this instance restarts.',
       '',
       '**Returns**',
@@ -256,8 +252,6 @@ export class UserApiKeyController {
     description: [
       'Creates an API key.',
       '',
-      '**Notes**',
-      '- Send the key in the `x-api-key` header.',
       '- The key works from the next request.',
       '- An expired key stops working but stays listed until deleted.',
       '',
@@ -267,7 +261,7 @@ export class UserApiKeyController {
       '- `role`: `admin`, `superadmin` or `messaging` (default `messaging`).',
       '',
       '**Returns**',
-      '- The key in `apiKey`, with `name`, `expiresAt` and `role`.',
+      '- The key in `apiKey`, with `name`, `expiresAt` and `role`. Send the key in the `x-api-key` header.',
     ].join('\n'),
   })
   @ApiBody({
@@ -382,7 +376,6 @@ export class UserApiKeyController {
     description: [
       'Changes the name, validity or role of an API key. The key itself stays the same.',
       '',
-      '**Notes**',
       '- Changes apply from the next request made with the key.',
       '- After a rename, the old name can be used by another key.',
       '',
@@ -422,7 +415,6 @@ export class UserApiKeyController {
     description: [
       'Deletes an API key.',
       '',
-      '**Notes**',
       '- The key stops working from the next request.',
       '- Always returns `200`, also for an unknown key.',
     ].join('\n'),

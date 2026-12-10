@@ -50,12 +50,9 @@ export class GatewayController {
     description: [
       'Shows the gateway status and settings.',
       '',
-      '**Notes**',
-      '- Checks the Message Broker on every call; a failing broker shows as `messageBrokerStatus: ERROR`.',
-      '- `messageBrokerStatus: OK` means the Message Broker answered; it does not show whether the gateway is logged in.',
-      '',
       '**Returns**',
       '- Version, DID, whether login is enabled, Message Broker status, certificate status, enrolment namespace and association key sharing.',
+      '- `messageBrokerStatus` is checked on every call: `OK` means the Message Broker answered, not that the gateway is logged in; `ERROR` means it did not answer.',
     ].join('\n'),
   })
   @ApiResponse({
