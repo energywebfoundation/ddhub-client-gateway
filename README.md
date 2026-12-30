@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/npm-8.5%2B-cb3837" alt="npm" />
   <img src="https://img.shields.io/badge/NestJS-8-e0234e" alt="nestjs" />
   <img src="https://img.shields.io/badge/Next.js-12-000000" alt="nextjs" />
-  <img src="https://img.shields.io/badge/licence-GPL--3.0-8a8a8a" alt="licence" />
+  <img src="https://img.shields.io/badge/licence-AGPL--3.0-8a8a8a" alt="licence" />
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@
 
 ---
 
-## What This Is
+## Brief Description
 
 The **Energy Web Digital Spine (EWDS)** is Energy Web's decentralised, credential-governed and privacy-preserving data exchange for multi-party markets. It provides an event-driven communication backbone through which each participating organisation (a *participant*) exchanges data securely and interoperably with its counterparts. Instead of maintaining point-to-point integrations, each participant connects once and reaches every authorised counterparty. No central authority holds or controls all business-critical data: each participant manages and takes responsibility for the data it sends and receives, so there is no single point of risk or failure.
 
@@ -37,7 +37,7 @@ The gateway manages its DID with the Energy Web SSI-Hub Client Library (`iam-cli
 
 > **On naming.** The code still carries the product's earlier names, DDHub and DSB. Application projects are called `dsb-client-gateway-*`, most libraries are called `ddhub-client-gateway-*`, and some environment variables keep the `DSB_` prefix (for example `DSB_BASE_URL`, the message broker URL). This README uses the EWDS names for components and the code names for anything you type.
 
-## Where It Fits In EWDS
+## EWDS Architecture and Role of EWDS Client Gateway
 
 ```mermaid
 flowchart LR
@@ -76,7 +76,7 @@ flowchart LR
 
 The gateway never calls the message broker directly. Every broker call passes through EWDS Authentication, which checks the caller's DID and role credentials. Access to topics and channels is therefore governed by cryptographically provable roles rather than by a central user directory.
 
-### The Components Around The Gateway
+### EWDS Supporting Services and Infrastructure
 
 | Component | Repository | What it does for the gateway |
 |-----------|------------|------------------------------|
@@ -159,7 +159,7 @@ Topic schemas can be JSON Schema (`JSD7`), XML Schema (`XSD6`), `XML`, `CSV` or 
 
 ## Core Concepts
 
-| Concept | What it is |
+| Concept | Description |
 |---------|------------|
 | **Identity** | The gateway's DID, derived from its private key. On start-up the gateway derives an RSA-4096 key pair from that key and makes sure its public RSA and signing keys are on its DID document. |
 | **Enrolment** | The roles the gateway needs under `PARENT_NAMESPACE`, and their approval status. |
@@ -436,4 +436,4 @@ Pull requests are welcome. Branch from `develop` and target `develop` with your 
 
 ## Licence
 
-Owned by Energy Web AG. Licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE).
+Owned by Energy Web AG. Licensed under the GNU Affero General Public License v3.0. See [LICENSE](LICENSE).
